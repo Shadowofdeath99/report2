@@ -2144,5 +2144,183 @@
   };
 </script>
 
+
+<!-- Report2Sync Auto UI Wire -->
+<script>
+(function () {
+  if (window.__report2Wired) return;
+  window.__report2Wired = true;
+
+  const SYNC_DEBOUNCE_MS = 600;
+  let syncTimer = null;
+  let applyingRemote = false;
+
+  function toNonNeg(v, def = 0) {
+    const n = Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
+    return Number.isFinite(n) && n >= 0 ? n : def;
+  }
+
+  function findInputByHints(hints) {
+    const inputs = Array.from(document.querySelectorAll("input, textarea, select"));
+    for (const h of hints) {
+      const hl = h.toLowerCase();
+      const found = inputs.find((el) => {
+        const bag = [
+          el.id, el.name, el.placeholder, el.getAttribute("aria-label"),
+          el.closest("label")?.innerText, el.parentElement?.innerText
+        ].filter(Boolean).join(" ").toLowerCase();
+        return bag.includes(hl);
+      });
+      if (found) return found;
+    }
+    return null;
+  }
+
+  function findButtonByHints(hints) {
+    const btns = Array.from(document.querySelectorAll("button, [role='button'], input[type='button'], input[type='submit']"));
+    return btns.filter((el) => {
+      const txt = (el.innerText || el.value || el.getAttribute("aria-label") || "").trim().toLowerCase();
+      return hints.some((h) => txt.includes(h.toLowerCase()));
+    });
+  }
+
+  function snapshotCurrentDom() {
+    const prevFilesEl = findInputByHints(["prevfiles", "prev_files", "الملفات السابقة", "الرصيد السابق ملفات", "سابق ملفات"]);
+    const prevSheetsEl = findInputByHints(["prevsheets", "prev_sheets", "المستندات السابقة", "الرصيد السابق مستندات", "سابق مستندات"]);
+    const dateEl = findInputByHints(["date", "التاريخ", "يوم"]);
+
+    const rows = [];
+    document.querySelectorAll("table tbody tr").forEach((tr) => {
+      const cells = Array.from(tr.querySelectorAll("td")).map((td) => {
+        const inp = td.querySelector("input, select, textarea");
+        return inp ? inp.value : td.innerText.trim();
+      });
+      if (cells.length) rows.push(cells);
+    });
+
+    const lsBackup = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.length < 4000) lsBackup[k] = localStorage.getItem(k);
+      }
+    } catch (_) {}
+
+    return {
+      date: (dateEl && dateEl.value) ? String(dateEl.value) : new Date().toISOString().slice(0, 10),
+      prevFiles: prevFilesEl ? toNonNeg(prevFilesEl.value, 0) : 0,
+      prevSheets: prevSheetsEl ? toNonNeg(prevSheetsEl.value, 0) : 0,
+      rows,
+      ls: lsBackup
+    };
+  }
+
+  function applyRemoteStateToDom(remote) {
+    if (!remote || typeof remote !== "object") return;
+    applyingRemote = true;
+    try {
+      const prevFilesEl = findInputByHints(["prevfiles", "prev_files", "الملفات السابقة", "الرصيد السابق ملفات", "سابق ملفات"]);
+      const prevSheetsEl = findInputByHints(["prevsheets", "prev_sheets", "المستندات السابقة", "الرصيد السابق مستندات", "سابق مستندات"]);
+      const dateEl = findInputByHints(["date", "التاريخ", "يوم"]);
+
+      if (prevFilesEl && typeof remote.prevFiles === "number" && toNonNeg(prevFilesEl.value) !== remote.prevFiles) {
+        prevFilesEl.value = String(remote.prevFiles);
+        prevFilesEl.dispatchEvent(new Event("input", { bubbles: true }));
+        prevFilesEl.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      if (prevSheetsEl && typeof remote.prevSheets === "number" && toNonNeg(prevSheetsEl.value) !== remote.prevSheets) {
+        prevSheetsEl.value = String(remote.prevSheets);
+        prevSheetsEl.dispatchEvent(new Event("input", { bubbles: true }));
+        prevSheetsEl.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      if (dateEl && remote.date && dateEl.value !== String(remote.date)) {
+        dateEl.value = String(remote.date);
+        dateEl.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+
+      if (remote.ls && typeof remote.ls === "object") {
+        Object.entries(remote.ls).forEach(([k, v]) => {
+          try {
+            if (typeof v === "string" && localStorage.getItem(k) !== v) {
+              localStorage.setItem(k, v);
+            }
+          } catch (_) {}
+        });
+      }
+    } finally {
+      setTimeout(() => { applyingRemote = false; }, 120);
+    }
+  }
+
+  async function pushStateNow() {
+    if (applyingRemote || !window.Report2Sync?.syncStateToFirebase) return;
+    try {
+      await window.Report2Sync.syncStateToFirebase(snapshotCurrentDom());
+    } catch (err) {
+      console.warn("Report2Sync state error:", err);
+    }
+  }
+
+  function scheduleStateSync() {
+    if (applyingRemote) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(pushStateNow, SYNC_DEBOUNCE_MS);
+  }
+
+  document.addEventListener("input", scheduleStateSync, true);
+  document.addEventListener("change", scheduleStateSync, true);
+
+  // ربط أزرار الترحيل والحفظ والنسخ الاحتياطي
+  const carryBtns = findButtonByHints(["ترحيل", "للإجمالي الكبير", "carry"]);
+  carryBtns.forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const snap = snapshotCurrentDom();
+      try {
+        if (window.Report2Sync?.syncStateToFirebase) await window.Report2Sync.syncStateToFirebase(snap);
+        if (window.Report2Sync?.appendHistoryToFirebase) await window.Report2Sync.appendHistoryToFirebase("ترحيل اليوم للإجمالي الكبير", snap);
+      } catch (err) {
+        console.warn("Report2Sync carry error:", err);
+      }
+    }, true);
+  });
+
+  const vaultBtns = findButtonByHints(["حفظ نسخة", "نسخة احتياطية", "خزينة", "لقطة", "backup", "vault"]);
+  vaultBtns.forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const snap = snapshotCurrentDom();
+      try {
+        if (window.Report2Sync?.syncVaultToFirebase) await window.Report2Sync.syncVaultToFirebase(snap);
+        if (window.Report2Sync?.appendHistoryToFirebase) await window.Report2Sync.appendHistoryToFirebase("حفظ نسخة / لقطة", snap);
+      } catch (err) {
+        console.warn("Report2Sync vault error:", err);
+      }
+    }, true);
+  });
+
+  const saveBtns = findButtonByHints(["حفظ", "تعديل", "إضافة", "تصفير", "save", "add"]);
+  saveBtns.forEach((btn) => {
+    if (carryBtns.includes(btn) || vaultBtns.includes(btn)) return;
+    btn.addEventListener("click", () => {
+      setTimeout(pushStateNow, 150);
+    }, true);
+  });
+
+  // انتظار جاهزية window.Report2Sync وبدء الاستماع اللحظي
+  let tries = 0;
+  const waitSync = setInterval(() => {
+    tries++;
+    if (window.Report2Sync?.subscribeToRemoteState) {
+      clearInterval(waitSync);
+      window.Report2Sync.subscribeToRemoteState((remoteData) => {
+        applyRemoteStateToDom(remoteData);
+      });
+      pushStateNow();
+    } else if (tries > 80) {
+      clearInterval(waitSync);
+    }
+  }, 150);
+})();
+</script>
+
 </body>
 </html>
