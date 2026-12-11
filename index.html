@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حصر الملفات والمستندات - لجنة الفحص والأرشفة</title>
+  <!-- خط Cairo و Tajawal لدعم واجهة عربية عصرية واضحة -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- مكتبة html2canvas لتصدير صورة عالية الدقة مع وجود مولد Canvas احتياطي مدمج -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              emerald: '#10b981',
+              emeraldDark: '#059669',
+              cyan: '#06b6d4',
+              blue: '#2563eb',
+              amber: '#f59e0b',
+              rose: '#e11d48',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* تنسيقات مخصصة متقدمة للواجهة العربية والأرقام الجدولية */
+    body {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* إخفاء أسهم حقول الأرقام لتجربة إدخال أنظف على الجوال والكمبيوتر */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* تحسين شريط التمرير */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(16, 185, 129, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(16, 185, 129, 0.6);
+    }
+
+    /* حركة ناعمة للتنبيهات والنوافذ المنبثقة */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-modal {
+      animation: fadeSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-100 text-slate-900 dark:bg-[#050807] dark:text-slate-100 min-h-screen selection:bg-emerald-500/30 selection:text-emerald-200">
+  <!-- حاوية التطبيق الرئيسية -->
+  <div id="app" class="max-w-2xl mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-4">
+
+    <!-- ==================== الشريط العلوي والتحكم ==================== -->
+    <header class="rounded-2xl border border-slate-200/90 dark:border-emerald-900/40 bg-white dark:bg-[#09100d] p-3 sm:p-4 shadow-sm dark:shadow-[0_0_25px_rgba(16,185,129,0.05)]">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <!-- العنوان الرئيسي وشارة اليوم -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+            <!-- أيقونة مجلد حصر -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">حصر الملفات...</h1>
+              <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                اليوم
+              </span>
+            </div>
+            <!-- حالة المزامنة والوقت -->
+            <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <span id="syncDot" class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="syncStatusText">تم الحفظ والمزامنة محلياً</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- أدوات التحكم: تبديل الثيم، التقويم/اليوم، قائمة سريعة -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- زر تبديل الوضع الداكن / الفاتح -->
+          <button
+            id="themeToggleBtn"
+            type="button"
+            title="تبديل الوضع الداكن والفاتح"
+            aria-label="تبديل الوضع الداكن والفاتح"
+            class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900/90 hover:border-amber-400 dark:hover:border-amber-400/70 text-amber-500 dark:text-amber-300 transition active:scale-95"
+          >
+            <!-- أيقونة الشمس (تظهر في الوضع الداكن للتحويل للفاتح) -->
+            <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <!-- أيقونة القمر (تظهر في الوضع الفاتح للتحويل للداكن) -->
+            <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+
+          <!-- محدد التاريخ / اليوم -->
+          <div class="relative flex items-center">
+            <input
+              id="reportDateInput"
+              type="date"
+              aria-label="تاريخ التقرير"
+              class="px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-emerald-800/60 bg-slate-50 dark:bg-[#0d1914] text-slate-800 dark:text-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer"
+            />
+          </div>
+
+          <!-- زر خيارات سريعة -->
+          <button
+            id="quickActionsBtn"
+            type="button"
+            title="إجراءات سريعة"
+            class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900/90 hover:border-emerald-500/60 text-slate-700 dark:text-slate-300 transition active:scale-95"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <!-- زر تحميل مباشر لملف index.html -->
+          <button
+            id="downloadIndexHtmlBtn"
+            type="button"
+            title="تحميل ملف index.html مباشرة"
+            aria-label="تحميل ملف index.html مباشرة"
+            class="px-3 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold flex items-center gap-1.5 transition active:scale-95"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span class="hidden sm:inline">تحميل index.html</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- شريط اسم اليوم والتاريخ الهجري/الميلادي -->
+      <div class="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-emerald-900/30 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
+        <div class="flex items-center gap-1.5">
+          <span>📅</span>
+          <span id="formattedDateLabel" class="font-semibold text-slate-800 dark:text-slate-200"></span>
+        </div>
+        <button id="resetTodayDateBtn" type="button" class="text-emerald-600 dark:text-emerald-400 hover:underline font-medium">
+          العودة لتاريخ اليوم الفعلي
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== منطقة التقرير القابلة للتصدير كصورة ==================== -->
+    <main id="printableReportArea" class="space-y-4">
+
+      <!-- بطاقة عنوان التقرير والوصف الفرعي مع إمكانية التعديل -->
+      <section class="rounded-2xl border border-slate-200/90 dark:border-emerald-900/40 bg-white dark:bg-[#09100d] p-4 shadow-sm">
+        <div class="flex items-start justify-between gap-3">
+          <div class="space-y-1 flex-1">
+            <h2 id="reportTitleDisplay" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white leading-snug">
+              تقرير حصر إنجاز الملفات والمستندات
+            </h2>
+            <p id="reportSubtitleDisplay" class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+              لجنة الفحص والأرشفة
+            </p>
+          </div>
+          <button
+            id="editHeaderBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-emerald-800/50 bg-slate-50 dark:bg-emerald-950/40 text-slate-700 dark:text-emerald-300 hover:bg-emerald-500/10 transition shrink-0 flex items-center gap-1.5"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            <span>تعديل</span>
+          </button>
+        </div>
+
+        <!-- نموذج تعديل العنوان والوصف الفرعي -->
+        <div id="editHeaderForm" class="hidden mt-3 pt-3 border-t border-slate-200 dark:border-emerald-900/40 space-y-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">عنوان التقرير</label>
+            <input
+              id="reportTitleInput"
+              type="text"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">الوصف الفرعي / الجهة</label>
+            <input
+              id="reportSubtitleInput"
+              type="text"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+          <div class="flex items-center justify-end gap-2">
+            <button id="cancelHeaderEditBtn" type="button" class="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+              إلغاء
+            </button>
+            <button id="saveHeaderEditBtn" type="button" class="px-4 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white">
+              حفظ العنوان
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 1. بطاقات الملخص العلوية ==================== -->
+      <section class="space-y-3">
+        <!-- الصف الأول: بطاقة "إجمالي اليوم" وبطاقة "الرصيد السابق" -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- بطاقة إجمالي اليوم -->
+          <div class="rounded-2xl border border-cyan-500/35 dark:border-cyan-500/40 bg-white dark:bg-[#071316] p-3.5 shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <div class="flex items-center gap-2 text-cyan-700 dark:text-cyan-400 font-extrabold text-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>إجمالي اليوم</span>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 font-semibold">اليوم</span>
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between rounded-xl bg-slate-100/90 dark:bg-[#0c1d22] px-3 py-2 border border-slate-200/70 dark:border-cyan-900/40">
+                <span class="text-xs font-bold text-slate-600 dark:text-slate-300">ملفات:</span>
+                <span id="todayFilesCard" class="text-base font-extrabold tabular-nums text-cyan-600 dark:text-cyan-400">0</span>
+              </div>
+              <div class="flex items-center justify-between rounded-xl bg-slate-100/90 dark:bg-[#0c1d22] px-3 py-2 border border-slate-200/70 dark:border-cyan-900/40">
+                <span class="text-xs font-bold text-slate-600 dark:text-slate-300">مستندات:</span>
+                <span id="todayDocsCard" class="text-base font-extrabold tabular-nums text-cyan-600 dark:text-cyan-400">0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- بطاقة الرصيد السابق -->
+          <div class="rounded-2xl border border-amber-500/35 dark:border-amber-500/40 bg-white dark:bg-[#131007] p-3.5 shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <div class="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-extrabold text-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+                </svg>
+                <span>الرصيد السابق</span>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 font-semibold">تراكمي سابق</span>
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between rounded-xl bg-slate-100/90 dark:bg-[#1e190c] px-3 py-2 border border-slate-200/70 dark:border-amber-900/40">
+                <span class="text-xs font-bold text-slate-600 dark:text-slate-300">ملفات:</span>
+                <span id="prevFilesCard" class="text-base font-extrabold tabular-nums text-amber-600 dark:text-amber-400">0</span>
+              </div>
+              <div class="flex items-center justify-between rounded-xl bg-slate-100/90 dark:bg-[#1e190c] px-3 py-2 border border-slate-200/70 dark:border-amber-900/40">
+                <span class="text-xs font-bold text-slate-600 dark:text-slate-300">مستندات:</span>
+                <span id="prevDocsCard" class="text-base font-extrabold tabular-nums text-amber-600 dark:text-amber-400">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- البطاقة المميزة: الإجمالي الكبير التراكمي (السابق + اليوم) -->
+        <div class="rounded-2xl border-2 border-emerald-500/50 dark:border-emerald-500/60 bg-gradient-to-b from-emerald-50/90 to-white dark:from-[#072117] dark:to-[#05120d] p-4 shadow-md dark:shadow-[0_0_30px_rgba(16,185,129,0.12)]">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-emerald-600 dark:text-emerald-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                </svg>
+              </span>
+              <h3 class="text-sm sm:text-base font-extrabold text-emerald-900 dark:text-emerald-300">
+                الإجمالي الكبير التراكمي (السابق + اليوم)
+              </h3>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900/10 dark:bg-black/40 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+              تحديث لحظي
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-white/85 dark:bg-[#061811]/90 border border-emerald-500/25 p-3 text-center">
+              <div class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">إجمالي الملفات الكلي</div>
+              <div id="grandTotalFilesCard" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-emerald-700 dark:text-white">0</div>
+            </div>
+            <div class="rounded-xl bg-white/85 dark:bg-[#061811]/90 border border-amber-500/25 p-3 text-center">
+              <div class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">إجمالي المستندات الكلي</div>
+              <div id="grandTotalDocsCard" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">0</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. قسم إدارة الموظفين وإدخال الإنجاز ==================== -->
+      <section class="rounded-2xl border border-slate-200/90 dark:border-emerald-900/40 bg-white dark:bg-[#09100d] p-3.5 sm:p-4 shadow-sm space-y-3.5">
+        <!-- زر تحميل القائمة الثابتة (11 موظف) -->
+        <button
+          id="loadDefaultStaffBtn"
+          type="button"
+          class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-l from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-extrabold text-sm sm:text-base shadow-md shadow-blue-600/20 flex items-center justify-center gap-2.5 transition active:scale-[0.99]"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span>تحميل القائمة الثابتة (11 موظف)</span>
+        </button>
+
+        <!-- حقل إضافة اسم موظف آخر وزر الإضافة -->
+        <form id="addEmployeeForm" class="flex items-center gap-2">
+          <button
+            type="submit"
+            class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-600 text-slate-800 dark:text-slate-200 font-bold text-sm transition shrink-0 active:scale-95"
+          >
+            إضافة
+          </button>
+          <input
+            id="newEmployeeNameInput"
+            type="text"
+            placeholder="+ إضافة اسم موظف آخر..."
+            aria-label="إضافة اسم موظف آخر"
+            class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0d1411] text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
+          />
+        </form>
+
+        <!-- جدول الموظفين -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-emerald-950/80">
+          <table class="w-full text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-[#060d0a] text-slate-700 dark:text-slate-300 text-xs sm:text-sm font-extrabold border-b border-slate-200 dark:border-emerald-900/40">
+                <th class="py-3 px-3">
+                  الموظف (<span id="staffCountLabel" class="tabular-nums text-emerald-600 dark:text-emerald-400">0</span>)
+                </th>
+                <th class="py-3 px-2 text-center text-cyan-700 dark:text-cyan-400 w-24 sm:w-28">عدد الملفات</th>
+                <th class="py-3 px-2 text-center text-amber-700 dark:text-amber-400 w-24 sm:w-28">أوراق المستندات</th>
+                <th class="py-3 px-2 text-center w-20">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="staffTableBody" class="divide-y divide-slate-200/80 dark:divide-slate-800/70 text-sm">
+              <!-- يتم توليد صفوف الموظفين ديناميكياً عبر JavaScript -->
+            </tbody>
+            <tfoot>
+              <!-- صف إجمالي اليوم -->
+              <tr class="bg-cyan-500/10 dark:bg-[#07191f] font-extrabold text-cyan-800 dark:text-cyan-300 border-t-2 border-cyan-500/30">
+                <td class="py-3 px-3 text-xs sm:text-sm">إجمالي اليوم:</td>
+                <td id="tableTodayFilesTotal" class="py-3 px-2 text-center tabular-nums text-base">0</td>
+                <td id="tableTodayDocsTotal" class="py-3 px-2 text-center tabular-nums text-base">0</td>
+                <td class="py-3 px-2 text-center text-xs text-cyan-600/70 dark:text-cyan-400/60">اليوم</td>
+              </tr>
+              <!-- صف الإجمالي الكبير -->
+              <tr class="bg-emerald-500/10 dark:bg-[#071d14] font-extrabold text-emerald-800 dark:text-emerald-300 border-t border-emerald-500/30">
+                <td class="py-3 px-3 text-xs sm:text-sm">الإجمالي الكبير:</td>
+                <td id="tableGrandFilesTotal" class="py-3 px-2 text-center tabular-nums text-base text-emerald-700 dark:text-emerald-300">0</td>
+                <td id="tableGrandDocsTotal" class="py-3 px-2 text-center tabular-nums text-base text-amber-600 dark:text-amber-400">0</td>
+                <td class="py-3 px-2 text-center text-xs text-emerald-600/70 dark:text-emerald-400/60">الكلي</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- ==================== 3. زر ترحيل وإضافة اليوم للإجمالي الكبير ==================== -->
+        <div class="pt-1 space-y-2">
+          <button
+            id="transferTodayBtn"
+            type="button"
+            class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2.5 transition active:scale-[0.99]"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>ترحيل وإضافة اليوم للإجمالي الكبير</span>
+          </button>
+          <p class="text-center text-xs font-semibold text-slate-600 dark:text-slate-400">
+            يتم حفظ الترحيل بتاريخ اليوم في السجل التراكمي تلقائياً
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== 4. قسم الإعدادات والتصدير والأرشيف ==================== -->
+    <section id="settingsSection" class="rounded-2xl border border-slate-200/90 dark:border-emerald-900/40 bg-white dark:bg-[#09100d] p-3.5 sm:p-4 shadow-sm space-y-4">
+      <!-- رأس القسم -->
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-2.5">
+        <h2 class="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100">
+          الإعدادات والتصدير والأرشيف
+        </h2>
+        <span class="text-emerald-600 dark:text-emerald-400">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+        </span>
+      </div>
+
+      <!-- أ) تصدير التقرير اليومي والتراكمي -->
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#070d0a] p-3.5 space-y-3">
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-200">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+          <span>تصدير التقرير اليومي والتراكمي</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <!-- زر تصدير صورة عالية الدقة -->
+          <button
+            id="exportImageBtn"
+            type="button"
+            class="py-3 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111815] hover:border-emerald-500 text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-95"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>صورة عالية الدقة</span>
+          </button>
+
+          <!-- زر تصدير ملف إكسل Excel -->
+          <button
+            id="exportExcelBtn"
+            type="button"
+            class="py-3 px-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-95"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>ملف إكسل Excel</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ب) تعديل الرصيد التراكمي السابق -->
+      <div class="rounded-xl border border-amber-500/30 dark:border-amber-700/40 bg-amber-50/40 dark:bg-[#110e07] p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-amber-800 dark:text-amber-300">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+            </svg>
+            <span>تعديل الرصيد التراكمي السابق</span>
+          </div>
+
+          <button
+            id="togglePrevEditBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-600 hover:bg-amber-500 text-white shadow-sm transition active:scale-95"
+          >
+            فتح التعديل
+          </button>
+        </div>
+
+        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+          أدخل إجمالي الملفات والمستندات السابق (ما قبل اليوم) ليتم جمع شغل كل يوم عليه تلقائياً.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="prevFilesInput" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              الملفات السابقة:
+            </label>
+            <input
+              id="prevFilesInput"
+              type="number"
+              min="0"
+              disabled
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-[#0b0c0c] text-amber-700 dark:text-amber-400 font-extrabold tabular-nums text-center disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
+          <div>
+            <label for="prevDocsInput" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              المستندات السابقة:
+            </label>
+            <input
+              id="prevDocsInput"
+              type="number"
+              min="0"
+              disabled
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-[#0b0c0c] text-amber-700 dark:text-amber-400 font-extrabold tabular-nums text-center disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- ج) سجل الأيام المرحلة للإجمالي الكبير -->
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#070d0a] overflow-hidden">
+        <button
+          id="toggleTransferLogBtn"
+          type="button"
+          class="w-full p-3.5 flex items-center justify-between gap-2 text-right hover:bg-slate-100/70 dark:hover:bg-slate-900/50 transition"
+        >
+          <div class="flex items-center gap-2.5">
+            <span id="transferLogCountBadge" class="w-7 h-7 rounded-full bg-purple-600/15 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/30 text-xs font-extrabold flex items-center justify-center tabular-nums">
+              0
+            </span>
+            <span class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100">
+              سجل الأيام المرحلة للإجمالي الكبير
+            </span>
+          </div>
+          <div class="flex items-center gap-2 text-purple-600 dark:text-purple-400">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <svg id="transferLogChevron" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </button>
+
+        <!-- محتوى سجل الأيام المرحلة -->
+        <div id="transferLogPanel" class="hidden border-t border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5 bg-white/60 dark:bg-[#050908]">
+          <div id="transferLogList" class="space-y-2 max-h-72 overflow-y-auto">
+            <!-- يتم ملء السجل عبر JavaScript -->
+          </div>
+        </div>
+      </div>
+
+      <!-- د) إدارة اليوم والنسخ الاحتياطي -->
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#070d0a] p-3.5 space-y-3">
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-200">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          <span>إدارة اليوم والنسخ الاحتياطي</span>
+        </div>
+
+        <!-- زر تصفير أرقام اليوم فقط -->
+        <button
+          id="resetTodayNumbersBtn"
+          type="button"
+          class="w-full py-3 px-4 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-[0.99]"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>تصفير أرقام اليوم فقط (مع الإبقاء على الأسماء)</span>
+        </button>
+
+        <!-- أزرار حفظ نسخة احتياطية واسترجاع نسخة -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            id="backupJsonBtn"
+            type="button"
+            class="py-3 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111815] hover:border-emerald-500 text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-95"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>حفظ نسخة احتياطية</span>
+          </button>
+
+          <button
+            id="restoreJsonBtn"
+            type="button"
+            class="py-3 px-4 rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-sky-800 dark:text-sky-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-95"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>استرجاع نسخة</span>
+          </button>
+          <input id="restoreJsonInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+
+        <!-- زر سجل اللقطات واسترجاع لقطة (PIN) -->
+        <button
+          id="snapshotsPinBtn"
+          type="button"
+          class="w-full py-3 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0e1512] hover:border-purple-500/60 text-slate-800 dark:text-slate-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-[0.99]"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-purple-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span>سجل اللقطات واسترجاع لقطة (PIN)</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== حاوية التنبيهات العائمة (Toast) ==================== -->
+  <div id="toastContainer" class="fixed bottom-4 left-4 right-4 sm:right-auto sm:left-5 sm:w-96 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- ==================== نافذة منبثقة عامة للتأكيد / النماذج / اللقطات ==================== -->
+  <div id="modalBackdrop" class="fixed inset-0 z-40 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div id="modalCard" class="animate-modal w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#0b120f] text-slate-900 dark:text-slate-100 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-4 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-extrabold"></h3>
+        <button id="modalCloseBtn" type="button" aria-label="إغلاق" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modalBody" class="p-4 overflow-y-auto space-y-4 text-sm"></div>
+      <div id="modalFooter" class="px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#070c0a] flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * تطبيق حصر إنجاز الملفات والمستندات - لجنة الفحص والأرشفة
+     * بنية متكاملة مع حفظ تلقائي في LocalStorage، الترحيل التراكمي،
+     * التصدير كصورة عالية الدقة وملف Excel، النسخ الاحتياطي، ولقطات PIN.
+     * =========================================================================
+     */
+
+    const STORAGE_KEY = 'archive_inventory_app_v1';
+
+    // القائمة الثابتة الافتراضية (11 موظفاً) بالترتيب المحدد
+    const DEFAULT_EMPLOYEES_NAMES = [
+      'مختار عزة',
+      'ميلاد',
+      'كامل',
+      'شيماء',
+      'جابر',
+      'هند',
+      'سعيد',
+      'حسين',
+      'هانى',
+      'هانى حجر',
+      'دينا'
+    ];
+
+    // توليد معرف فريد بسيط
+    function uid() {
+      return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    // الحصول على تاريخ اليوم بصيغة YYYY-MM-DD بالتوقيت المحلي
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // تنسيق التاريخ بالعربية مع اسم اليوم
+    function formatArabicDate(isoDateStr) {
+      try {
+        const parts = isoDateStr.split('-').map(Number);
+        const dt = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+        return dt.toLocaleDateString('ar-EG', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+      } catch (e) {
+        return isoDateStr;
+      }
+    }
+
+    // تنسيق الوقت الحالي بالعربية
+    function formatArabicTime(dateObj = new Date()) {
+      return dateObj.toLocaleTimeString('ar-EG', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    // إنشاء بيانات ابتدائية للتطبيق
+    function createInitialState() {
+      return {
+        theme: 'dark', // 'dark' | 'light'
+        reportTitle: 'تقرير حصر إنجاز الملفات والمستندات',
+        reportSubtitle: 'لجنة الفحص والأرشفة',
+        reportDate: getTodayISO(),
+        previousBalance: {
+          files: 0,
+          docs: 0
+        },
+        employees: DEFAULT_EMPLOYEES_NAMES.map((name, idx) => ({
+          id: 'emp_default_' + (idx + 1),
+          name,
+          todayFiles: 0,
+          todayDocs: 0
+        })),
+        transferLogs: [], // { id, date, time, files, docs, employeesSnapshot }
+        snapshots: []     // { id, label, pin, createdAt, summary, data }
+      };
+    }
+
+    // حالة التطبيق الحالية
+    let state = loadState();
+    let isPrevBalanceUnlocked = false;
+    let isTransferLogOpen = false;
+
+    // تحميل الحالة من LocalStorage بأمان مع معالجة الأخطاء
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const initial = createInitialState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+          return initial;
+        }
+        const parsed = JSON.parse(raw);
+        const base = createInitialState();
+        return {
+          ...base,
+          ...parsed,
+          previousBalance: {
+            files: Number(parsed?.previousBalance?.files) || 0,
+            docs: Number(parsed?.previousBalance?.docs) || 0
+          },
+          employees: Array.isArray(parsed?.employees)
+            ? parsed.employees.map((e, i) => ({
+                id: e.id || ('emp_' + i + '_' + uid()),
+                name: String(e.name || 'موظف'),
+                todayFiles: Math.max(0, parseInt(e.todayFiles, 10) || 0),
+                todayDocs: Math.max(0, parseInt(e.todayDocs, 10) || 0)
+              }))
+            : base.employees,
+          transferLogs: Array.isArray(parsed?.transferLogs) ? parsed.transferLogs : [],
+          snapshots: Array.isArray(parsed?.snapshots) ? parsed.snapshots : []
+        };
+      } catch (err) {
+        console.error('خطأ أثناء قراءة البيانات من LocalStorage:', err);
+        showToast('حدث خطأ في قراءة البيانات المحفوظة، تم تهيئة بيانات جديدة.', 'warning');
+        return createInitialState();
+      }
+    }
+
+    // حفظ الحالة في LocalStorage وتحديث مؤشر المزامنة
+    function saveState(message = 'تم الحفظ والمزامنة محلياً') {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateSyncIndicator(message);
+      } catch (err) {
+        console.error('خطأ أثناء الحفظ في LocalStorage:', err);
+        showToast('تعذر الحفظ في المتصفح (قد تكون مساحة التخزين ممتلئة).', 'error');
+      }
+    }
+
+    // تحديث مؤشر حالة المزامنة في الشريط العلوي
+    function updateSyncIndicator(text) {
+      const el = document.getElementById('syncStatusText');
+      if (el) {
+        el.textContent = `${text} • ${formatArabicTime()}`;
+      }
+    }
+
+    // عرض إشعار Toast أنيق بدون استخدام alert()
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+
+      const colorMap = {
+        success: 'border-emerald-500/50 bg-emerald-950/95 text-emerald-100',
+        info: 'border-sky-500/50 bg-sky-950/95 text-sky-100',
+        warning: 'border-amber-500/50 bg-amber-950/95 text-amber-100',
+        error: 'border-rose-500/50 bg-rose-950/95 text-rose-100'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto animate-modal rounded-xl border px-4 py-3 text-xs sm:text-sm font-bold shadow-xl backdrop-blur-md flex items-center justify-between gap-2 ${colorMap[type] || colorMap.info}`;
+      toast.innerHTML = `
+        <span>${escapeHtml(message)}</span>
+        <button type="button" class="text-xs opacity-75 hover:opacity-100" aria-label="إغلاق">✕</button>
+      `;
+
+      const closeBtn = toast.querySelector('button');
+      const removeToast = () => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 200);
+      };
+      closeBtn.addEventListener('click', removeToast);
+      container.appendChild(toast);
+      setTimeout(removeToast, 3600);
+    }
+
+    // تأمين النصوص عند حقنها في HTML
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // حساب الإجماليات اللحظية لليوم والرصيد السابق والإجمالي الكبير
+    function computeTotals() {
+      let todayFiles = 0;
+      let todayDocs = 0;
+      for (const emp of state.employees) {
+        todayFiles += Math.max(0, Number(emp.todayFiles) || 0);
+        todayDocs += Math.max(0, Number(emp.todayDocs) || 0);
+      }
+      const prevFiles = Math.max(0, Number(state.previousBalance.files) || 0);
+      const prevDocs = Math.max(0, Number(state.previousBalance.docs) || 0);
+
+      return {
+        todayFiles,
+        todayDocs,
+        prevFiles,
+        prevDocs,
+        grandFiles: prevFiles + todayFiles,
+        grandDocs: prevDocs + todayDocs
+      };
+    }
+
+    // تطبيق الوضع الداكن أو الفاتح
+    function applyTheme() {
+      const html = document.documentElement;
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+      } else {
+        html.classList.remove('dark');
+      }
+    }
+
+    // رسم جدول الموظفين كاملاً
+    function renderEmployeesTable() {
+      const tbody = document.getElementById('staffTableBody');
+      const countLabel = document.getElementById('staffCountLabel');
+      if (!tbody || !countLabel) return;
+
+      countLabel.textContent = state.employees.length;
+
+      if (state.employees.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-8 px-4 text-center text-slate-500 dark:text-slate-400">
+              لا يوجد موظفون حالياً. اضغط على <strong>"تحميل القائمة الثابتة (11 موظف)"</strong> أو أضف موظفاً جديداً.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = state.employees
+        .map((emp, idx) => `
+          <tr data-id="${escapeHtml(emp.id)}" class="hover:bg-slate-50/90 dark:hover:bg-emerald-950/20 transition">
+            <!-- اسم الموظف ورقمه التسلسلي -->
+            <td class="py-2.5 px-3">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-extrabold flex items-center justify-center tabular-nums shrink-0">
+                  ${idx + 1}
+                </span>
+                <span class="font-bold text-slate-800 dark:text-slate-100 text-xs sm:text-sm leading-snug">
+                  ${escapeHtml(emp.name)}
+                </span>
+              </div>
+            </td>
+
+            <!-- إدخال عدد الملفات مباشرة -->
+            <td class="py-2 px-1.5 text-center">
+              <input
+                type="number"
+                min="0"
+                inputmode="numeric"
+                aria-label="عدد الملفات للموظف ${escapeHtml(emp.name)}"
+                data-field="todayFiles"
+                data-id="${escapeHtml(emp.id)}"
+                value="${emp.todayFiles}"
+                class="emp-num-input w-20 sm:w-24 py-1.5 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0c1411] text-cyan-700 dark:text-cyan-400 font-extrabold text-center tabular-nums text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              />
+            </td>
+
+            <!-- إدخال أوراق المستندات مباشرة -->
+            <td class="py-2 px-1.5 text-center">
+              <input
+                type="number"
+                min="0"
+                inputmode="numeric"
+                aria-label="أوراق المستندات للموظف ${escapeHtml(emp.name)}"
+                data-field="todayDocs"
+                data-id="${escapeHtml(emp.id)}"
+                value="${emp.todayDocs}"
+                class="emp-num-input w-20 sm:w-24 py-1.5 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0c1411] text-amber-700 dark:text-amber-400 font-extrabold text-center tabular-nums text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+            </td>
+
+            <!-- أزرار التعديل والحذف السريعة -->
+            <td class="py-2 px-2 text-center">
+              <div class="inline-flex items-center justify-center gap-1">
+                <button
+                  type="button"
+                  title="تعديل اسم الموظف"
+                  aria-label="تعديل اسم ${escapeHtml(emp.name)}"
+                  data-action="edit"
+                  data-id="${escapeHtml(emp.id)}"
+                  class="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-500/10 transition"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  title="حذف الموظف"
+                  aria-label="حذف ${escapeHtml(emp.name)}"
+                  data-action="delete"
+                  data-id="${escapeHtml(emp.id)}"
+                  class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 transition"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `)
+        .join('');
+
+      // ربط أحداث الإدخال المباشر لأرقام الملفات والمستندات
+      tbody.querySelectorAll('.emp-num-input').forEach((input) => {
+        input.addEventListener('focus', (e) => {
+          if (e.target.value === '0') e.target.select();
+        });
+
+        input.addEventListener('input', (e) => {
+          const id = e.target.getAttribute('data-id');
+          const field = e.target.getAttribute('data-field');
+          const rawVal = parseInt(e.target.value, 10);
+          const cleanVal = Number.isNaN(rawVal) || rawVal < 0 ? 0 : rawVal;
+
+          const emp = state.employees.find((item) => item.id === id);
+          if (emp) {
+            emp[field] = cleanVal;
+            updateTotalsUI();
+            saveState('تم تحديث الإنجاز لحظياً');
+          }
+        });
+
+        input.addEventListener('blur', (e) => {
+          const rawVal = parseInt(e.target.value, 10);
+          if (Number.isNaN(rawVal) || rawVal < 0) {
+            e.target.value = '0';
+          }
+        });
+      });
+
+      // ربط أزرار التعديل والحذف السريعة لكل صف
+      tbody.querySelectorAll('button[data-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const action = btn.getAttribute('data-action');
+          const id = btn.getAttribute('data-id');
+          if (action === 'edit') openEditEmployeeModal(id);
+          if (action === 'delete') openDeleteEmployeeModal(id);
+        });
+      });
+    }
+
+    // تحديث جميع أرقام الملخصات والجدول لحظياً
+    function updateTotalsUI() {
+      const totals = computeTotals();
+
+      document.getElementById('todayFilesCard').textContent = totals.todayFiles;
+      document.getElementById('todayDocsCard').textContent = totals.todayDocs;
+
+      document.getElementById('prevFilesCard').textContent = totals.prevFiles;
+      document.getElementById('prevDocsCard').textContent = totals.prevDocs;
+
+      document.getElementById('grandTotalFilesCard').textContent = totals.grandFiles;
+      document.getElementById('grandTotalDocsCard').textContent = totals.grandDocs;
+
+      document.getElementById('tableTodayFilesTotal').textContent = totals.todayFiles;
+      document.getElementById('tableTodayDocsTotal').textContent = totals.todayDocs;
+
+      document.getElementById('tableGrandFilesTotal').textContent = totals.grandFiles;
+      document.getElementById('tableGrandDocsTotal').textContent = totals.grandDocs;
+
+      // مزامنة حقول تعديل الرصيد السابق إذا لم يكن المستخدم يكتب فيها حالياً
+      const prevFilesInput = document.getElementById('prevFilesInput');
+      const prevDocsInput = document.getElementById('prevDocsInput');
+      if (document.activeElement !== prevFilesInput) {
+        prevFilesInput.value = totals.prevFiles;
+      }
+      if (document.activeElement !== prevDocsInput) {
+        prevDocsInput.value = totals.prevDocs;
+      }
+
+      // تحديث عدّاد سجل الأيام المرحلة
+      document.getElementById('transferLogCountBadge').textContent = state.transferLogs.length;
+    }
+
+    // رسم سجل الأيام المرحلة للإجمالي الكبير
+    function renderTransferLogs() {
+      const listEl = document.getElementById('transferLogList');
+      if (!listEl) return;
+
+      if (state.transferLogs.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-5 text-xs text-slate-500 dark:text-slate-400">
+            لم يتم ترحيل أي أيام إلى الإجمالي الكبير حتى الآن.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = state.transferLogs
+        .map((log, idx) => `
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1310] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-purple-500/15 text-purple-700 dark:text-purple-300 tabular-nums">
+                  #${state.transferLogs.length - idx}
+                </span>
+                <span class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100">
+                  ${escapeHtml(formatArabicDate(log.date))}
+                </span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                  (${escapeHtml(log.time)})
+                </span>
+              </div>
+              <div class="flex items-center gap-3 text-xs font-bold tabular-nums">
+                <span class="text-cyan-700 dark:text-cyan-400">ملفات مرحلة: ${log.files}</span>
+                <span class="text-amber-700 dark:text-amber-400">مستندات مرحلة: ${log.docs}</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 self-end sm:self-center">
+              <button
+                type="button"
+                data-log-preview="${escapeHtml(log.id)}"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 hover:border-emerald-500 text-slate-700 dark:text-slate-200 transition"
+              >
+                معاينة
+              </button>
+              <button
+                type="button"
+                data-log-delete="${escapeHtml(log.id)}"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 transition"
+              >
+                حذف
+              </button>
+            </div>
+          </div>
+        `)
+        .join('');
+
+      // معاينة تفاصيل يوم مرحل
+      listEl.querySelectorAll('button[data-log-preview]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const logId = btn.getAttribute('data-log-preview');
+          const logItem = state.transferLogs.find((l) => l.id === logId);
+          if (!logItem) return;
+
+          const rowsHtml = (logItem.employeesSnapshot || [])
+            .map(
+              (emp, i) => `
+              <tr class="border-b border-slate-200 dark:border-slate-800">
+                <td class="py-2 px-2 text-xs font-bold">${i + 1}. ${escapeHtml(emp.name)}</td>
+                <td class="py-2 px-2 text-center text-xs font-extrabold tabular-nums text-cyan-600 dark:text-cyan-400">${emp.todayFiles}</td>
+                <td class="py-2 px-2 text-center text-xs font-extrabold tabular-nums text-amber-600 dark:text-amber-400">${emp.todayDocs}</td>
+              </tr>
+            `
+            )
+            .join('');
+
+          openModal({
+            title: `تفاصيل الترحيل - ${formatArabicDate(logItem.date)}`,
+            bodyHtml: `
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-center">
+                  <div class="text-xs text-slate-600 dark:text-slate-300">الملفات المرحلة</div>
+                  <div class="text-xl font-extrabold tabular-nums text-cyan-600 dark:text-cyan-400">${logItem.files}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center">
+                  <div class="text-xs text-slate-600 dark:text-slate-300">المستندات المرحلة</div>
+                  <div class="text-xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">${logItem.docs}</div>
+                </div>
+              </div>
+              <div class="max-h-60 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                <table class="w-full text-right">
+                  <thead class="bg-slate-100 dark:bg-slate-900 text-xs">
+                    <tr>
+                      <th class="py-2 px-2">الموظف</th>
+                      <th class="py-2 px-2 text-center">ملفات</th>
+                      <th class="py-2 px-2 text-center">مستندات</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml || '<tr><td colspan="3" class="py-4 text-center text-xs text-slate-500">لا توجد تفاصيل مسجلة</td></tr>'}</tbody>
+                </table>
+              </div>
+            `,
+            footerHtml: `
+              <button type="button" data-close-modal class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">إغلاق</button>
+            `
+          });
+        });
+      });
+
+      // حذف سجل ترحيل مع خيار خصم أرقامه من الرصيد السابق أو الاكتفاء بحذف السجل
+      listEl.querySelectorAll('button[data-log-delete]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const logId = btn.getAttribute('data-log-delete');
+          const logItem = state.transferLogs.find((l) => l.id === logId);
+          if (!logItem) return;
+
+          openModal({
+            title: 'حذف سجل ترحيل',
+            bodyHtml: `
+              <p class="text-slate-700 dark:text-slate-300 leading-relaxed">
+                هل تريد حذف سجل الترحيل بتاريخ <strong>${escapeHtml(formatArabicDate(logItem.date))}</strong>
+                (ملفات: <strong>${logItem.files}</strong>، مستندات: <strong>${logItem.docs}</strong>)؟
+              </p>
+              <label class="flex items-center gap-2 p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 cursor-pointer text-xs font-bold">
+                <input id="deductFromPrevCheckbox" type="checkbox" class="rounded text-amber-600 focus:ring-amber-500" />
+                <span>خصم هذه الأرقام أيضاً من الرصيد التراكمي السابق</span>
+              </label>
+            `,
+            footerHtml: `
+              <button type="button" data-close-modal class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">إلغاء</button>
+              <button id="confirmDeleteLogBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold">تأكيد الحذف</button>
+            `,
+            onMount: () => {
+              document.getElementById('confirmDeleteLogBtn').addEventListener('click', () => {
+                const deduct = document.getElementById('deductFromPrevCheckbox')?.checked;
+                if (deduct) {
+                  state.previousBalance.files = Math.max(0, state.previousBalance.files - logItem.files);
+                  state.previousBalance.docs = Math.max(0, state.previousBalance.docs - logItem.docs);
+                }
+                state.transferLogs = state.transferLogs.filter((l) => l.id !== logId);
+                saveState('تم حذف سجل الترحيل');
+                updateTotalsUI();
+                renderTransferLogs();
+                closeModal();
+                showToast('تم حذف السجل بنجاح.', 'info');
+              });
+            }
+          });
+        });
+      });
+    }
+
+    // مزامنة عناصر الرأس والتاريخ
+    function renderHeaderAndDate() {
+      document.getElementById('reportTitleDisplay').textContent = state.reportTitle;
+      document.getElementById('reportSubtitleDisplay').textContent = state.reportSubtitle;
+      document.getElementById('reportTitleInput').value = state.reportTitle;
+      document.getElementById('reportSubtitleInput').value = state.reportSubtitle;
+
+      const dateInput = document.getElementById('reportDateInput');
+      dateInput.value = state.reportDate;
+      document.getElementById('formattedDateLabel').textContent = formatArabicDate(state.reportDate);
+    }
+
+    // تحديث الواجهة بالكامل
+    function renderAll() {
+      applyTheme();
+      renderHeaderAndDate();
+      renderEmployeesTable();
+      updateTotalsUI();
+      renderTransferLogs();
+    }
+
+    // ==================== إدارة النوافذ المنبثقة (Modal) ====================
+    function openModal({ title, bodyHtml, footerHtml, onMount }) {
+      const backdrop = document.getElementById('modalBackdrop');
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      document.getElementById('modalFooter').innerHTML = footerHtml;
+      backdrop.classList.remove('hidden');
+
+      backdrop.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', closeModal);
+      });
+
+      if (typeof onMount === 'function') {
+        onMount();
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+
+    // ==================== وظائف الموظفين ====================
+    function openEditEmployeeModal(empId) {
+      const emp = state.employees.find((e) => e.id === empId);
+      if (!emp) return;
+
+      openModal({
+        title: 'تعديل بيانات الموظف',
+        bodyHtml: `
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">اسم الموظف</label>
+              <input id="editEmpNameInput" type="text" value="${escapeHtml(emp.name)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold mb-1">عدد الملفات (اليوم)</label>
+                <input id="editEmpFilesInput" type="number" min="0" value="${emp.todayFiles}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-extrabold text-center tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">أوراق المستندات (اليوم)</label>
+                <input id="editEmpDocsInput" type="number" min="0" value="${emp.todayDocs}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-extrabold text-center tabular-nums" />
+              </div>
+            </div>
+          </div>
+        `,
+        footerHtml: `
+          <button type="button" data-close-modal class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">إلغاء</button>
+          <button id="saveEmpModalBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">حفظ التعديلات</button>
+        `,
+        onMount: () => {
+          document.getElementById('saveEmpModalBtn').addEventListener('click', () => {
+            const newName = document.getElementById('editEmpNameInput').value.trim();
+            if (!newName) {
+              showToast('يرجى إدخال اسم صحيح للموظف.', 'warning');
+              return;
+            }
+            emp.name = newName;
+            emp.todayFiles = Math.max(0, parseInt(document.getElementById('editEmpFilesInput').value, 10) || 0);
+            emp.todayDocs = Math.max(0, parseInt(document.getElementById('editEmpDocsInput').value, 10) || 0);
+            saveState('تم تحديث بيانات الموظف');
+            renderEmployeesTable();
+            updateTotalsUI();
+            closeModal();
+            showToast('تم تحديث بيانات الموظف بنجاح.', 'success');
+          });
+        }
+      });
+    }
+
+    function openDeleteEmployeeModal(empId) {
+      const emp = state.employees.find((e) => e.id === empId);
+      if (!emp) return;
+
+      openModal({
+        title: 'حذف موظف من القائمة',
+        bodyHtml: `
+          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">
+            هل أنت متأكد من حذف الموظف <strong>"${escapeHtml(emp.name)}"</strong> من قائمة اليوم؟
+          </p>
+        `,
+        footerHtml: `
+          <button type="button" data-close-modal class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">إلغاء</button>
+          <button id="confirmDeleteEmpBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold">حذف الموظف</button>
+        `,
+        onMount: () => {
+          document.getElementById('confirmDeleteEmpBtn').addEventListener('click', () => {
+            state.employees = state.employees.filter((e) => e.id !== empId);
+            saveState('تم حذف الموظف');
+            renderEmployeesTable();
+            updateTotalsUI();
+            closeModal();
+            showToast('تم حذف الموظف من القائمة.', 'info');
+          });
+        }
+      });
+    }
+
+    // تحميل القائمة الثابتة (11 موظف) مع منع التكرار أو إتاحة إعادة التهيئة
+    function handleLoadDefaultStaff() {
+      const existingNames = new Set(state.employees.map((e) => e.name.trim()));
+      const missingNames = DEFAULT_EMPLOYEES_NAMES.filter((name) => !existingNames.has(name.trim()));
+
+      if (missingNames.length === 0 && state.employees.length >= DEFAULT_EMPLOYEES_NAMES.length) {
+        openModal({
+          title: 'القائمة الثابتة (11 موظف) محمّلة بالفعل',
+          bodyHtml: `
+            <p class="text-slate-700 dark:text-slate-300 leading-relaxed">
+              جميع الموظفين الـ 11 الثابتين موجودون بالفعل في القائمة (منعاً للتكرار). هل ترغب في إعادة تعيين القائمة الثابتة وتصفير أرقام اليوم؟
+            </p>
+          `,
+          footerHtml: `
+            <button type="button" data-close-modal class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">إبقاء الحالية</button>
+            <button id="reinitDefaultStaffBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold">إعادة تهيئة القائمة (11)</button>
+          `,
+          onMount: () => {
+            document.getElementById('reinitDefaultStaffBtn').addEventListener('click', () => {
+              state.employees = DEFAULT_EMPLOYEES_NAMES.map((name, idx) => ({
+                id: 'emp_default_' + (idx + 1) + '_' + Date.now().toString(36).slice(-3),
+                name,
+                todayFiles: 0,
+                todayDocs: 0
+              }));
+              saveState('تمت إعادة تهيئة القائمة الثابتة');
+              renderEmployeesTable();
+              updateTotalsUI();
+              closeModal();
+              showToast('تم تحميل القائمة الثابتة (11 موظف) بنجاح.', 'success');
+            });
+          }
+        });
+        return;
+      }
+
+      // إضافة الأسماء غير الموجودة دون تكرار
+      missingNames.forEach((name, i) => {
+        state.employees.push({
+          id: 'emp_default_' + Date.now().toString(36) + '_' + i,
+          name,
+          todayFiles: 0,
+          todayDocs: 0
+        });
+      });
+
+      saveState('تم تحميل القائمة الثابتة');
+      renderEmployeesTable();
+      updateTotalsUI();
+      showToast(
+        missingNames.length === DEFAULT_EMPLOYEES_NAMES.length
+          ? 'تم تحميل القائمة الثابتة (11 موظف) بنجاح.'
+          : `تمت إضافة ${missingNames.length} من الموظفين الثابتين الناقصين دون تكرار.`,
+        'success'
+      );
+    }
+
+    // ==================== ترحيل وإضافة اليوم للإجمالي الكبير ====================
+    function handleTransferToday() {
+      const totals = computeTotals();
+      if (totals.todayFiles === 0 && totals.todayDocs === 0) {
+        showToast('لا توجد ملفات أو مستندات مسجلة لليوم لترحيلها.', 'warning');
+        return;
+      }
+
+      openModal({
+        title: 'تأكيد ترحيل إنجاز اليوم للإجمالي الكبير',
+        bodyHtml: `
+          <div class="space-y-3">
+            <p class="text-slate-700 dark:text-slate-300 leading-relaxed">
+              سيتم إضافة إنجاز اليوم بتاريخ <strong>${escapeHtml(formatArabicDate(state.reportDate))}</strong> إلى الرصيد التراكمي السابق وتسجيله في سجل الأيام المرحلة:
+            </p>
+            <div class="grid grid-cols-2 gap-2.5 text-center">
+              <div class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30">
+                <div class="text-xs text-slate-600 dark:text-slate-300">ملفات اليوم المرحلة</div>
+                <div class="text-xl font-extrabold tabular-nums text-cyan-600 dark:text-cyan-400">+${totals.todayFiles}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                <div class="text-xs text-slate-600 dark:text-slate-300">مستندات اليوم المرحلة</div>
+                <div class="text-xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">+${totals.todayDocs}</div>
+              </div>
+            </div>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs font-bold cursor-pointer">
+              <input id="resetAfterTransferCheckbox" type="checkbox" checked class="rounded text-emerald-600" />
+              <span>تصفير أرقام اليوم للموظفين بعد الترحيل (مع الإبقاء على الأسماء)</span>
+            </label>
+          </div>
+        `,
+        footerHtml: `
+          <button type="button" data-close-modal class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">إلغاء</button>
+          <button id="confirmTransferBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">ترحيل الآن</button>
+        `,
+        onMount: () => {
+          document.getElementById('confirmTransferBtn').addEventListener('click', () => {
+            const shouldResetToday = document.getElementById('resetAfterTransferCheckbox')?.checked;
+
+            // حفظ لقطة تلقائية قبل الترحيل
+            createSnapshotInternal(`لقطة تلقائية قبل الترحيل (${state.reportDate})`, '');
+
+            // إضافة إنجاز اليوم إلى الرصيد السابق
+            state.previousBalance.files += totals.todayFiles;
+            state.previousBalance.docs += totals.todayDocs;
+
+            // تسجيل العملية في سجل الأيام المرحلة
+            state.transferLogs.unshift({
+              id: uid(),
+              date: state.reportDate,
+              time: formatArabicTime(),
+              files: totals.todayFiles,
+              docs: totals.todayDocs,
+              employeesSnapshot: state.employees.map((e) => ({
+                name: e.name,
+                todayFiles: e.todayFiles,
+                todayDocs: e.todayDocs
+              }))
+            });
+
+            if (shouldResetToday) {
+              state.employees.forEach((emp) => {
+                emp.todayFiles = 0;
+                emp.todayDocs = 0;
+              });
+            }
+
+            saveState('تم الترحيل وحفظه في السجل التراكمي');
+            renderEmployeesTable();
+            updateTotalsUI();
+            renderTransferLogs();
+            closeModal();
+            showToast('تم ترحيل إنجاز اليوم وإضافته للإجمالي الكبير بنجاح!', 'success');
+          });
+        }
+      });
+    }
+
+    // ==================== تصفير أرقام اليوم فقط ====================
+    function handleResetTodayNumbers() {
+      openModal({
+        title: 'تصفير أرقام اليوم فقط',
+        bodyHtml: `
+          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">
+            سيتم إعادة <strong>عدد الملفات</strong> و<strong>أوراق المستندات</strong> لليوم لجميع الموظفين إلى <strong>0</strong>، مع الإبقاء الكامل على:
+          </p>
+          <ul class="list-disc pr-5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1">
+            <li>أسماء الموظفين في الجدول</li>
+            <li>الرصيد التراكمي السابق والإجمالي الكبير</li>
+            <li>سجل الأيام المرحلة والنسخ واللقطات</li>
+          </ul>
+        `,
+        footerHtml: `
+          <button type="button" data-close-modal class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">إلغاء</button>
+          <button id="confirmResetTodayBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold">تأكيد التصفير</button>
+        `,
+        onMount: () => {
+          document.getElementById('confirmResetTodayBtn').addEventListener('click', () => {
+            createSnapshotInternal(`لقطة قبل تصفير اليوم (${state.reportDate})`, '');
+            state.employees.forEach((emp) => {
+              emp.todayFiles = 0;
+              emp.todayDocs = 0;
+            });
+            saveState('تم تصفير أرقام اليوم');
+            renderEmployeesTable();
+            updateTotalsUI();
+            closeModal();
+            showToast('تم تصفير أرقام اليوم مع الإبقاء على الأسماء.', 'info');
+          });
+        }
+      });
+    }
+
+    // ==================== التصدير كصورة عالية الدقة وملف Excel ====================
+
+    // تصدير صورة عالية الدقة عبر html2canvas مع بديل Canvas مدمج مضمون
+    async function exportHighResImage() {
+      const targetEl = document.getElementById('printableReportArea');
+      if (!targetEl) return;
+
+      showToast('جاري تجهيز الصورة عالية الدقة...', 'info');
+
+      try {
+        if (typeof window.html2canvas === 'function') {
+          const isDark = document.documentElement.classList.contains('dark');
+          const canvas = await window.html2canvas(targetEl, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: isDark ? '#050807' : '#f1f5f9'
+          });
+          const dataUrl = canvas.toDataURL('image/png', 1.0);
+          triggerDownload(dataUrl, `تقرير-الحصر-${state.reportDate}.png`);
+          showToast('تم تحميل الصورة عالية الدقة بنجاح.', 'success');
+          return;
+        }
+      } catch (err) {
+        console.warn('html2canvas فشل أو غير متاح، سيتم استخدام مولد Canvas المدمج:', err);
+      }
+
+      // بديل Canvas مدمج يعمل حتى بدون إنترنت
+      try {
+        const totals = computeTotals();
+        const rowHeight = 38;
+        const headerHeight = 270;
+        const footerHeight = 140;
+        const totalHeight = headerHeight + state.employees.length * rowHeight + footerHeight;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 1200;
+        canvas.height = totalHeight * 2;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(2, 2);
+
+        // خلفية داكنة أنيقة
+        ctx.fillStyle = '#060c09';
+        ctx.fillRect(0, 0, 1200, totalHeight);
+
+        ctx.textAlign = 'right';
+        ctx.direction = 'rtl';
+
+        // العنوان الرئيسي
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 28px Cairo, sans-serif';
+        ctx.fillText(state.reportTitle, 1140, 52);
+
+        ctx.fillStyle = '#34d399';
+        ctx.font = 'bold 18px Cairo, sans-serif';
+        ctx.fillText(`${state.reportSubtitle}  |  التاريخ: ${formatArabicDate(state.reportDate)}`, 1140, 84);
+
+        // بطاقات الملخص الثلاث
+        const drawSummaryBox = (x, title, fVal, dVal, accent) => {
+          ctx.fillStyle = '#0c1612';
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(x, 105, 360, 115, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = accent;
+          ctx.font = 'bold 16px Cairo, sans-serif';
+          ctx.fillText(title, x + 335, 134);
+
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = 'bold 15px Cairo, sans-serif';
+          ctx.fillText(`ملفات: ${fVal}`, x + 335, 168);
+          ctx.fillText(`مستندات: ${dVal}`, x + 335, 198);
+        };
+
+        drawSummaryBox(780, 'الرصيد السابق', totals.prevFiles, totals.prevDocs, '#f59e0b');
+        drawSummaryBox(400, 'إجمالي اليوم', totals.todayFiles, totals.todayDocs, '#22d3ee');
+        drawSummaryBox(20, 'الإجمالي الكبير التراكمي', totals.grandFiles, totals.grandDocs, '#10b981');
+
+        // رأس الجدول
+        const tableTop = 242;
+        ctx.fillStyle = '#102119';
+        ctx.fillRect(20, tableTop, 1160, rowHeight);
+        ctx.fillStyle = '#a7f3d0';
+        ctx.font = 'bold 15px Cairo, sans-serif';
+        ctx.fillText(`الموظف (${state.employees.length})`, 1155, tableTop + 24);
+        ctx.fillText('عدد الملفات', 560, tableTop + 24);
+        ctx.fillText('أوراق المستندات', 260, tableTop + 24);
+
+        // صفوف الموظفين
+        state.employees.forEach((emp, i) => {
+          const y = tableTop + (i + 1) * rowHeight;
+          ctx.fillStyle = i % 2 === 0 ? '#09110e' : '#0d1814';
+          ctx.fillRect(20, y, 1160, rowHeight);
+
+          ctx.fillStyle = '#f1f5f9';
+          ctx.font = '15px Cairo, sans-serif';
+          ctx.fillText(`${i + 1}. ${emp.name}`, 1155, y + 24);
+
+          ctx.fillStyle = '#22d3ee';
+          ctx.font = 'bold 15px Cairo, sans-serif';
+          ctx.fillText(String(emp.todayFiles), 560, y + 24);
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillText(String(emp.todayDocs), 260, y + 24);
+        });
+
+        // الإجمالي الكبير أسفل الجدول
+        const grandY = tableTop + (state.employees.length + 1) * rowHeight + 12;
+        ctx.fillStyle = '#06281c';
+        ctx.fillRect(20, grandY, 1160, 44);
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = 'bold 17px Cairo, sans-serif';
+        ctx.fillText('الإجمالي الكبير (السابق + اليوم):', 1155, grandY + 28);
+        ctx.fillText(`ملفات: ${totals.grandFiles}`, 560, grandY + 28);
+        ctx.fillStyle = '#fcd34d';
+        ctx.fillText(`مستندات: ${totals.grandDocs}`, 260, grandY + 28);
+
+        const url = canvas.toDataURL('image/png', 1.0);
+        triggerDownload(url, `تقرير-الحصر-${state.reportDate}.png`);
+        showToast('تم إنشاء وتحميل الصورة عالية الدقة بنجاح.', 'success');
+      } catch (canvasErr) {
+        console.error('فشل توليد الصورة:', canvasErr);
+        showToast('تعذر تصدير الصورة حالياً.', 'error');
+      }
+    }
+
+    // تصدير ملف إكسل Excel (CSV متوافق مع Excel بالعربية UTF-8 BOM)
+    function exportExcelReport() {
+      const totals = computeTotals();
+      const csvCell = (val) => {
+        const s = String(val ?? '').replace(/"/g, '""');
+        return `"${s}"`;
+      };
+
+      const lines = [];
+      lines.push([csvCell(state.reportTitle), csvCell(state.reportSubtitle), csvCell('التاريخ:'), csvCell(state.reportDate)].join(','));
+      lines.push([]);
+      lines.push([csvCell('الملخص العام'), csvCell('الملفات'), csvCell('المستندات')].join(','));
+      lines.push([csvCell('الرصيد السابق'), csvCell(totals.prevFiles), csvCell(totals.prevDocs)].join(','));
+      lines.push([csvCell('إجمالي اليوم'), csvCell(totals.todayFiles), csvCell(totals.todayDocs)].join(','));
+      lines.push([csvCell('الإجمالي الكبير التراكمي'), csvCell(totals.grandFiles), csvCell(totals.grandDocs)].join(','));
+      lines.push([]);
+      lines.push([csvCell('م'), csvCell('اسم الموظف'), csvCell('عدد الملفات (اليوم)'), csvCell('أوراق المستندات (اليوم)')].join(','));
+
+      state.employees.forEach((emp, idx) => {
+        lines.push([csvCell(idx + 1), csvCell(emp.name), csvCell(emp.todayFiles), csvCell(emp.todayDocs)].join(','));
+      });
+
+      lines.push([csvCell(''), csvCell('إجمالي اليوم'), csvCell(totals.todayFiles), csvCell(totals.todayDocs)].join(','));
+      lines.push([csvCell(''), csvCell('الإجمالي الكبير'), csvCell(totals.grandFiles), csvCell(totals.grandDocs)].join(','));
+
+      if (state.transferLogs.length > 0) {
+        lines.push([]);
+        lines.push([csvCell('سجل الأيام المرحلة للإجمالي الكبير'), csvCell('الوقت'), csvCell('ملفات مرحلة'), csvCell('مستندات مرحلة')].join(','));
+        state.transferLogs.forEach((log) => {
+          lines.push([csvCell(log.date), csvCell(log.time), csvCell(log.files), csvCell(log.docs)].join(','));
+        });
+      }
+
+      const bom = '\uFEFF';
+      const blob = new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, `تقرير-الحصر-${state.reportDate}.csv`);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('تم تصدير ملف Excel (CSV) بنجاح.', 'success');
+    }
+
+    // أداة مساعدة لتحميل الملفات
+    function triggerDownload(href, filename) {
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // تحميل ملف index.html الحالي مباشرة إلى الجهاز
+    function downloadCurrentIndexHtml() {
+      try {
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, 'index.html');
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('تم تحميل ملف index.html بنجاح.', 'success');
+      } catch (err) {
+        console.error('خطأ أثناء تحميل index.html:', err);
+        showToast('تعذر تحميل ملف index.html حالياً.', 'error');
+      }
+    }
+
+    // ==================== النسخ الاحتياطي JSON واسترجاعه ====================
+    function backupDataJson() {
+      const payload = {
+        app: 'archive_inventory_app',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, `نسخة-احتياطية-الحصر-${getTodayISO()}.json`);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('تم تحميل ملف النسخة الاحتياطية (JSON).', 'success');
+    }
+
+    function handleRestoreJsonFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const incomingData = parsed?.data && Array.isArray(parsed.data.employees) ? parsed.data : parsed;
+
+          if (!incomingData || !Array.isArray(incomingData.employees)) {
+            showToast('ملف النسخة الاحتياطية غير صالح أو تالف.', 'error');
+            return;
+          }
+
+          openModal({
+            title: 'تأكيد استرجاع النسخة الاحتياطية',
+            bodyHtml: `
+              <p class="text-slate-700 dark:text-slate-300 leading-relaxed">
+                سيتم استبدال البيانات الحالية بالبيانات الموجودة في الملف المرفوع:
+              </p>
+              <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs space-y-1 font-bold">
+                <div>عدد الموظفين: <span class="text-emerald-600 dark:text-emerald-400">${incomingData.employees.length}</span></div>
+                <div>الرصيد السابق: <span class="text-amber-600 dark:text-amber-400">${incomingData.previousBalance?.files || 0} ملف / ${incomingData.previousBalance?.docs || 0} مستند</span></div>
+                <div>سجل الأيام المرحلة: <span class="text-purple-600 dark:text-purple-400">${(incomingData.transferLogs || []).length} أيام</span></div>
+              </div>
+            `,
+            footerHtml: `
+              <button type="button" data-close-modal class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">إلغاء</button>
+              <button id="confirmRestoreJsonBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold">استرجاع البيانات</button>
+            `,
+            onMount: () => {
+              document.getElementById('confirmRestoreJsonBtn').addEventListener('click', () => {
+                const base = createInitialState();
+                state = {
+                  ...base,
+                  ...incomingData,
+                  previousBalance: {
+                    files: Math.max(0, Number(incomingData.previousBalance?.files) || 0),
+                    docs: Math.max(0, Number(incomingData.previousBalance?.docs) || 0)
+                  }
+                };
+                saveState('تم استرجاع النسخة الاحتياطية');
+                renderAll();
+                closeModal();
+                showToast('تم استرجاع النسخة الاحتياطية بنجاح!', 'success');
+              });
+            }
+          });
+        } catch (err) {
+          console.error('خطأ في قراءة ملف JSON:', err);
+          showToast('تعذر قراءة ملف النسخة الاحتياطية.', 'error');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    // ==================== سجل اللقطات واسترجاع لقطة (PIN) ====================
+    function createSnapshotInternal(label, pin) {
+      const totals = computeTotals();
+      const snap = {
+        id: uid(),
+        label: label || `لقطة ${getTodayISO()} ${formatArabicTime()}`,
+        pin: pin ? String(pin).trim() : '',
+        createdAt: `${formatArabicDate(getTodayISO())} - ${formatArabicTime()}`,
+        summary: {
+          todayFiles: totals.todayFiles,
+          todayDocs: totals.todayDocs,
+          prevFiles: totals.prevFiles,
+          prevDocs: totals.prevDocs,
+          grandFiles: totals.grandFiles,
+          grandDocs: totals.grandDocs
+        },
+        dataSnapshot: JSON.parse(
+          JSON.stringify({
+            reportTitle: state.reportTitle,
+            reportSubtitle: state.reportSubtitle,
+            reportDate: state.reportDate,
+            previousBalance: state.previousBalance,
+            employees: state.employees,
+            transferLogs: state.transferLogs
+          })
+        )
+      };
+      state.snapshots.unshift(snap);
+      // الاحتفاظ بآخر 30 لقطة لتجنب تضخم التخزين المحلي
+      if (state.snapshots.length > 30) {
+        state.snapshots = state.snapshots.slice(0, 30);
+      }
+    }
+
+    function openSnapshotsPinModal() {
+      const renderSnapsList = () => {
+        const listContainer = document.getElementById('snapshotsListContainer');
+        if (!listContainer) return;
+
+        if (state.snapshots.length === 0) {
+          listContainer.innerHTML = `
+            <div class="text-center py-5 text-xs text-slate-500 dark:text-slate-400">
+              لا توجد لقطات محفوظة حالياً. يمكنك إنشاء لقطة جديدة بالأعلى.
+            </div>
+          `;
+          return;
+        }
+
+        listContainer.innerHTML = state.snapshots
+          .map((snap) => `
+            <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080e0b] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100">${escapeHtml(snap.label)}</span>
+                  ${
+                    snap.pin
+                      ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/30">محمية بـ PIN</span>'
+                      : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">بدون PIN</span>'
+                  }
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(snap.createdAt)}</div>
+                <div class="text-xs font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                  الكلي: ${snap.summary.grandFiles} ملف / ${snap.summary.grandDocs} مستند | اليوم: ${snap.summary.todayFiles} ملف / ${snap.summary.todayDocs} مستند
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 self-end sm:self-center">
+                <button
+                  type="button"
+                  data-restore-snap="${escapeHtml(snap.id)}"
+                  class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-purple-600 hover:bg-purple-500 text-white transition"
+                >
+                  استرجاع
+                </button>
+                <button
+                  type="button"
+                  data-delete-snap="${escapeHtml(snap.id)}"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300 transition"
+                >
+                  حذف
+                </button>
+              </div>
+            </div>
+          `)
+          .join('');
+
+        listContainer.querySelectorAll('button[data-restore-snap]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const snapId = btn.getAttribute('data-restore-snap');
+            const snap = state.snapshots.find((s) => s.id === snapId);
+            if (!snap) return;
+
+            const pinInput = document.getElementById('verifyPinInput');
+            const enteredPin = pinInput ? pinInput.value.trim() : '';
+
+            if (snap.pin && enteredPin !== snap.pin) {
+              showToast('رمز PIN غير صحيح! أدخل رمز PIN الخاص بهذه اللقطة.', 'error');
+              if (pinInput) pinInput.focus();
+              return;
+            }
+
+            state.reportTitle = snap.dataSnapshot.reportTitle;
+            state.reportSubtitle = snap.dataSnapshot.reportSubtitle;
+            state.reportDate = snap.dataSnapshot.reportDate;
+            state.previousBalance = { ...snap.dataSnapshot.previousBalance };
+            state.employees = JSON.parse(JSON.stringify(snap.dataSnapshot.employees));
+            state.transferLogs = JSON.parse(JSON.stringify(snap.dataSnapshot.transferLogs || []));
+
+            saveState('تم استرجاع اللقطة المحفوظة');
+            renderAll();
+            closeModal();
+            showToast(`تم استرجاع اللقطة "${snap.label}" بنجاح.`, 'success');
+          });
+        });
+
+        listContainer.querySelectorAll('button[data-delete-snap]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const snapId = btn.getAttribute('data-delete-snap');
+            state.snapshots = state.snapshots.filter((s) => s.id !== snapId);
+            saveState('تم حذف اللقطة');
+            renderSnapsList();
+            showToast('تم حذف اللقطة.', 'info');
+          });
+        });
+      };
+
+      openModal({
+        title: 'سجل اللقطات واسترجاع لقطة (PIN)',
+        bodyHtml: `
+          <div class="space-y-4">
+            <!-- إنشاء لقطة جديدة -->
+            <div class="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-2.5">
+              <div class="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">إنشاء لقطة جديدة للوضع الحالي</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="newSnapLabelInput" type="text" placeholder="اسم اللقطة (مثال: نهاية الفترة الصباحية)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold" />
+                <input id="newSnapPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="رمز PIN اختياري (مثال: 1234)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold" />
+              </div>
+              <button id="createNewSnapBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition">
+                حفظ لقطة الآن
+              </button>
+            </div>
+
+            <!-- حقل إدخال PIN عند الاسترجاع -->
+            <div class="p-3 rounded-xl border border-purple-500/30 bg-purple-500/5 space-y-1.5">
+              <label for="verifyPinInput" class="block text-xs font-extrabold text-purple-700 dark:text-purple-300">
+                رمز PIN للاسترجاع (مطلوب للقطات المحمية):
+              </label>
+              <input id="verifyPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="أدخل رمز PIN ثم اضغط استرجاع..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold" />
+            </div>
+
+            <!-- قائمة اللقطات -->
+            <div class="space-y-2">
+              <div class="text-xs font-extrabold text-slate-700 dark:text-slate-300">اللقطات المحفوظة:</div>
+              <div id="snapshotsListContainer" class="space-y-2 max-h-60 overflow-y-auto"></div>
+            </div>
+          </div>
+        `,
+        footerHtml: `
+          <button type="button" data-close-modal class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-extrabold">إغلاق</button>
+        `,
+        onMount: () => {
+          renderSnapsList();
+          document.getElementById('createNewSnapBtn').addEventListener('click', () => {
+            const labelVal = document.getElementById('newSnapLabelInput').value.trim();
+            const pinVal = document.getElementById('newSnapPinInput').value.trim();
+            createSnapshotInternal(labelVal, pinVal);
+            saveState('تم حفظ لقطة جديدة');
+            renderSnapsList();
+            showToast('تم حفظ اللقطة بنجاح.', 'success');
+          });
+        }
+      });
+    }
+
+    // ==================== ربط جميع الأحداث عند تحميل الصفحة ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+
+      // 1. تبديل الوضع الداكن والفاتح
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        applyTheme();
+        saveState('تم تغيير مظهر الواجهة');
+      });
+
+      // 2. تغيير تاريخ التقرير أو العودة لتاريخ اليوم الفعلي
+      document.getElementById('reportDateInput').addEventListener('change', (e) => {
+        if (e.target.value) {
+          state.reportDate = e.target.value;
+          document.getElementById('formattedDateLabel').textContent = formatArabicDate(state.reportDate);
+          saveState('تم تحديث تاريخ التقرير');
+        }
+      });
+
+      document.getElementById('resetTodayDateBtn').addEventListener('click', () => {
+        state.reportDate = getTodayISO();
+        renderHeaderAndDate();
+        saveState('تم الضبط على تاريخ اليوم');
+        showToast('تم الضبط على تاريخ اليوم الفعلي.', 'info');
+      });
+
+      // زر الإجراءات السريعة ينتقل بسلاسة لقسم الإعدادات والتصدير
+      document.getElementById('quickActionsBtn').addEventListener('click', () => {
+        document.getElementById('settingsSection').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // زر تحميل ملف index.html مباشرة
+      document.getElementById('downloadIndexHtmlBtn').addEventListener('click', downloadCurrentIndexHtml);
+
+      // 3. تعديل عنوان التقرير والوصف الفرعي
+      document.getElementById('editHeaderBtn').addEventListener('click', () => {
+        const form = document.getElementById('editHeaderForm');
+        form.classList.toggle('hidden');
+        document.getElementById('reportTitleInput').value = state.reportTitle;
+        document.getElementById('reportSubtitleInput').value = state.reportSubtitle;
+      });
+
+      document.getElementById('cancelHeaderEditBtn').addEventListener('click', () => {
+        document.getElementById('editHeaderForm').classList.add('hidden');
+      });
+
+      document.getElementById('saveHeaderEditBtn').addEventListener('click', () => {
+        const titleVal = document.getElementById('reportTitleInput').value.trim();
+        const subtitleVal = document.getElementById('reportSubtitleInput').value.trim();
+        state.reportTitle = titleVal || 'تقرير حصر إنجاز الملفات والمستندات';
+        state.reportSubtitle = subtitleVal || 'لجنة الفحص والأرشفة';
+        renderHeaderAndDate();
+        document.getElementById('editHeaderForm').classList.add('hidden');
+        saveState('تم حفظ عنوان التقرير');
+        showToast('تم تحديث عنوان التقرير بنجاح.', 'success');
+      });
+
+      // 4. تحميل القائمة الثابتة (11 موظف)
+      document.getElementById('loadDefaultStaffBtn').addEventListener('click', handleLoadDefaultStaff);
+
+      // 5. إضافة موظف جديد
+      document.getElementById('addEmployeeForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('newEmployeeNameInput');
+        const name = input.value.trim();
+        if (!name) {
+          showToast('يرجى كتابة اسم الموظف أولاً.', 'warning');
+          input.focus();
+          return;
+        }
+
+        state.employees.push({
+          id: uid(),
+          name,
+          todayFiles: 0,
+          todayDocs: 0
+        });
+        input.value = '';
+        saveState('تمت إضافة موظف جديد');
+        renderEmployeesTable();
+        updateTotalsUI();
+        showToast(`تمت إضافة "${name}" إلى القائمة.`, 'success');
+      });
+
+      // 6. ترحيل وإضافة اليوم للإجمالي الكبير
+      document.getElementById('transferTodayBtn').addEventListener('click', handleTransferToday);
+
+      // 7. أزرار التصدير (صورة عالية الدقة + ملف إكسل Excel)
+      document.getElementById('exportImageBtn').addEventListener('click', exportHighResImage);
+      document.getElementById('exportExcelBtn').addEventListener('click', exportExcelReport);
+
+      // 8. تعديل الرصيد التراكمي السابق (فتح التعديل / قفل التعديل + تحديث لحظي)
+      const togglePrevBtn = document.getElementById('togglePrevEditBtn');
+      const prevFilesInput = document.getElementById('prevFilesInput');
+      const prevDocsInput = document.getElementById('prevDocsInput');
+
+      togglePrevBtn.addEventListener('click', () => {
+        isPrevBalanceUnlocked = !isPrevBalanceUnlocked;
+        prevFilesInput.disabled = !isPrevBalanceUnlocked;
+        prevDocsInput.disabled = !isPrevBalanceUnlocked;
+
+        if (isPrevBalanceUnlocked) {
+          togglePrevBtn.textContent = 'حفظ وقفل';
+          togglePrevBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+          togglePrevBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+          prevFilesInput.focus();
+          showToast('تم فتح تعديل الرصيد التراكمي السابق.', 'info');
+        } else {
+          togglePrevBtn.textContent = 'فتح التعديل';
+          togglePrevBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+          togglePrevBtn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+          saveState('تم حفظ الرصيد التراكمي السابق');
+          showToast('تم حفظ وقفل الرصيد التراكمي السابق.', 'success');
+        }
+      });
+
+      const onPrevInputChange = () => {
+        const f = parseInt(prevFilesInput.value, 10);
+        const d = parseInt(prevDocsInput.value, 10);
+        state.previousBalance.files = Number.isNaN(f) || f < 0 ? 0 : f;
+        state.previousBalance.docs = Number.isNaN(d) || d < 0 ? 0 : d;
+        updateTotalsUI();
+        saveState('تم تحديث الرصيد السابق');
+      };
+
+      prevFilesInput.addEventListener('input', onPrevInputChange);
+      prevDocsInput.addEventListener('input', onPrevInputChange);
+
+      // 9. فتح/إغلاق سجل الأيام المرحلة للإجمالي الكبير
+      document.getElementById('toggleTransferLogBtn').addEventListener('click', () => {
+        isTransferLogOpen = !isTransferLogOpen;
+        const panel = document.getElementById('transferLogPanel');
+        const chevron = document.getElementById('transferLogChevron');
+        panel.classList.toggle('hidden', !isTransferLogOpen);
+        chevron.style.transform = isTransferLogOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+        if (isTransferLogOpen) {
+          renderTransferLogs();
+        }
+      });
+
+      // 10. تصفير أرقام اليوم فقط
+      document.getElementById('resetTodayNumbersBtn').addEventListener('click', handleResetTodayNumbers);
+
+      // 11. حفظ نسخة احتياطية JSON واسترجاع نسخة
+      document.getElementById('backupJsonBtn').addEventListener('click', backupDataJson);
+      const restoreInput = document.getElementById('restoreJsonInput');
+      document.getElementById('restoreJsonBtn').addEventListener('click', () => restoreInput.click());
+      restoreInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleRestoreJsonFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      // 12. سجل اللقطات واسترجاع لقطة (PIN)
+      document.getElementById('snapshotsPinBtn').addEventListener('click', openSnapshotsPinModal);
+
+      // إغلاق النافذة المنبثقة عند النقر على الخلفية الداكنة
+      document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modalBackdrop') {
+          closeModal();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
