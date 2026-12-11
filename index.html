@@ -2058,5 +2058,91 @@
       });
     });
   </script>
+
+<!-- Firebase Realtime Database Sync for report2 -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import {
+    getDatabase,
+    ref,
+    set,
+    push,
+    onValue
+  } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "report2-e3a22.firebaseapp.com",
+    databaseURL: "https://report2-e3a22-default-rtdb.firebaseio.com",
+    projectId: "report2-e3a22",
+    storageBucket: "report2-e3a22.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const paths = {
+    state: ref(db, "report2/state"),
+    vault: ref(db, "report2/vault"),
+    history: ref(db, "report2/history")
+  };
+
+  function nonNegNum(val, fallback = 0) {
+    const n = Number(val);
+    return Number.isFinite(n) && n >= 0 ? n : fallback;
+  }
+
+  export async function syncStateToFirebase(rawState = {}) {
+    const payload = {
+      ...rawState,
+      date: String(rawState.date || new Date().toISOString().slice(0, 10)),
+      updatedAt: new Date().toISOString(),
+      prevFiles: nonNegNum(rawState.prevFiles, 0),
+      prevSheets: nonNegNum(rawState.prevSheets, 0)
+    };
+    await set(paths.state, payload);
+    return payload;
+  }
+
+  export async function syncVaultToFirebase(rawVault = {}) {
+    const payload = {
+      ...rawVault,
+      savedAt: new Date().toISOString(),
+      prevFiles: nonNegNum(rawVault.prevFiles, 0),
+      prevSheets: nonNegNum(rawVault.prevSheets, 0)
+    };
+    await set(paths.vault, payload);
+    return payload;
+  }
+
+  export async function appendHistoryToFirebase(action, stateObj = {}) {
+    const newEntryRef = push(paths.history);
+    const payload = {
+      recordedAt: new Date().toISOString(),
+      action: String(action || "sync"),
+      state: stateObj && typeof stateObj === "object" ? stateObj : {}
+    };
+    await set(newEntryRef, payload);
+    return { id: newEntryRef.key, ...payload };
+  }
+
+  export function subscribeToRemoteState(onUpdate) {
+    return onValue(paths.state, (snapshot) => {
+      if (snapshot.exists() && typeof onUpdate === "function") {
+        onUpdate(snapshot.val());
+      }
+    });
+  }
+
+  window.Report2Sync = {
+    syncStateToFirebase,
+    syncVaultToFirebase,
+    appendHistoryToFirebase,
+    subscribeToRemoteState
+  };
+</script>
+
 </body>
 </html>
