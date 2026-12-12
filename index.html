@@ -15,7 +15,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
-    <!-- Firebase Realtime Database Compat SDK for Browser/Capacitor -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
@@ -43,41 +42,16 @@
     </script>
 
     <style>
-        body {
-            font-family: 'Cairo', sans-serif;
-            overflow-x: hidden;
-            -webkit-tap-highlight-color: transparent;
-        }
-        input[type="number"]::-webkit-inner-spin-button,
-        input[type="number"]::-webkit-outer-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-        input[type="number"] {
-            -moz-appearance: textfield;
-        }
-        .sidebar-transition {
-            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .dark .card-glow-emerald {
-            box-shadow: 0 0 30px -10px rgba(16, 185, 129, 0.18);
-        }
-        .dark .card-glow-amber {
-            box-shadow: 0 0 30px -10px rgba(245, 158, 11, 0.18);
-        }
-        .dark .card-glow-cyan {
-            box-shadow: 0 0 30px -10px rgba(6, 182, 212, 0.18);
-        }
-        .export-capturing .no-export {
-            display: none !important;
-        }
-        .export-capturing input {
-            border-color: transparent !important;
-            background: transparent !important;
-        }
-        .touch-btn {
-            touch-action: manipulation;
-        }
+        body { font-family: 'Cairo', sans-serif; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+        input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+        .sidebar-transition { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .dark .card-glow-emerald { box-shadow: 0 0 30px -10px rgba(16, 185, 129, 0.18); }
+        .dark .card-glow-amber { box-shadow: 0 0 30px -10px rgba(245, 158, 11, 0.18); }
+        .dark .card-glow-cyan { box-shadow: 0 0 30px -10px rgba(6, 182, 212, 0.18); }
+        .export-capturing .no-export { display: none !important; }
+        .export-capturing input { border-color: transparent !important; background: transparent !important; }
+        .touch-btn { touch-action: manipulation; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-obsidian-950 dark:text-slate-100 min-h-screen flex flex-col lg:flex-row selection:bg-emerald-500/30 selection:text-emerald-200 pb-24 lg:pb-0">
@@ -230,7 +204,6 @@
 
     <!-- Main Content -->
     <main class="flex-1 min-w-0 flex flex-col">
-        <!-- Top Header Bar -->
         <header class="sticky top-0 z-30 bg-white/90 dark:bg-obsidian-950/90 backdrop-blur-md border-b border-slate-200 dark:border-obsidian-800 px-3.5 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
                 <button type="button" onclick="toggleSidebar(true)" class="lg:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-obsidian-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-obsidian-700 shrink-0 touch-btn">
@@ -525,17 +498,7 @@
         const DEFAULT_CUMUL_FILES = 23027;
         const DEFAULT_CUMUL_DOCS = 301529;
         const FIXED_TEAM_NAMES = [
-            'مختار وعزة',
-            'ميلاد',
-            'كامل',
-            'جابر',
-            'هند',
-            'هاني حجر',
-            'هاني',
-            'حسين',
-            'سعيد',
-            'شيماء',
-            'دينا'
+            'مختار وعزة','ميلاد','كامل','جابر','هند','هاني حجر','هاني','حسين','سعيد','شيماء','دينا'
         ];
 
         const firebaseConfig = {
@@ -554,6 +517,7 @@
         let syncDebounceTimer = null;
         let lastRemoteSig = '';
         let rtdb = null;
+        let firebaseReady = false;
 
         function toNonNegInt(val, fallback = 0) {
             if (val === undefined || val === null || val === '') return Math.max(0, Number(fallback) || 0);
@@ -568,15 +532,10 @@
                 const raw = localStorage.getItem(key);
                 if (raw === null || raw === '') return toNonNegInt(fallback, 0);
                 return toNonNegInt(raw, fallback);
-            } catch (_) {
-                return toNonNegInt(fallback, 0);
-            }
+            } catch (_) { return toNonNegInt(fallback, 0); }
         }
-
         function writeStorageInt(key, val) {
-            try {
-                localStorage.setItem(key, String(toNonNegInt(val, 0)));
-            } catch (_) {}
+            try { localStorage.setItem(key, String(toNonNegInt(val, 0))); } catch (_) {}
         }
 
         const defaultState = {
@@ -602,30 +561,17 @@
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (!raw) {
-                    const f = savedFiles > 0 ? savedFiles : DEFAULT_CUMUL_FILES;
-                    const d = savedDocs > 0 ? savedDocs : DEFAULT_CUMUL_DOCS;
-                    writeStorageInt(FILES_CUMUL_KEY, f);
-                    writeStorageInt(DOCS_CUMUL_KEY, d);
-                    return {
-                        ...JSON.parse(JSON.stringify(defaultState)),
-                        openingFiles: f,
-                        openingDocs: d
-                    };
+                    writeStorageInt(FILES_CUMUL_KEY, savedFiles || DEFAULT_CUMUL_FILES);
+                    writeStorageInt(DOCS_CUMUL_KEY, savedDocs || DEFAULT_CUMUL_DOCS);
+                    return { ...JSON.parse(JSON.stringify(defaultState)), openingFiles: savedFiles || DEFAULT_CUMUL_FILES, openingDocs: savedDocs || DEFAULT_CUMUL_DOCS };
                 }
                 const parsed = JSON.parse(raw);
-                let resolvedFiles = parsed.openingFiles !== undefined && parsed.openingFiles !== null
-                    ? toNonNegInt(parsed.openingFiles, savedFiles)
-                    : savedFiles;
-                let resolvedDocs = parsed.openingDocs !== undefined && parsed.openingDocs !== null
-                    ? toNonNegInt(parsed.openingDocs, savedDocs)
-                    : savedDocs;
-
+                let resolvedFiles = parsed.openingFiles !== undefined && parsed.openingFiles !== null ? toNonNegInt(parsed.openingFiles, savedFiles) : savedFiles;
+                let resolvedDocs = parsed.openingDocs !== undefined && parsed.openingDocs !== null ? toNonNegInt(parsed.openingDocs, savedDocs) : savedDocs;
                 if (resolvedFiles === 0) resolvedFiles = DEFAULT_CUMUL_FILES;
                 if (resolvedDocs === 0) resolvedDocs = DEFAULT_CUMUL_DOCS;
-
                 writeStorageInt(FILES_CUMUL_KEY, resolvedFiles);
                 writeStorageInt(DOCS_CUMUL_KEY, resolvedDocs);
-
                 return {
                     ...JSON.parse(JSON.stringify(defaultState)),
                     ...parsed,
@@ -636,12 +582,7 @@
                     committedDates: (parsed.committedDates && typeof parsed.committedDates === 'object') ? parsed.committedDates : {}
                 };
             } catch (e) {
-                console.error('Failed to load state:', e);
-                return {
-                    ...JSON.parse(JSON.stringify(defaultState)),
-                    openingFiles: DEFAULT_CUMUL_FILES,
-                    openingDocs: DEFAULT_CUMUL_DOCS
-                };
+                return { ...JSON.parse(JSON.stringify(defaultState)), openingFiles: DEFAULT_CUMUL_FILES, openingDocs: DEFAULT_CUMUL_DOCS };
             }
         }
 
@@ -654,40 +595,11 @@
             const detailEl = document.getElementById('syncDetailText');
 
             const map = {
-                connecting: {
-                    label: 'Firebase: اتصال...',
-                    short: 'جاري الاتصال',
-                    pillClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/20',
-                    dotClass: 'w-2 h-2 rounded-full bg-amber-400 animate-pulse',
-                    badgeClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400',
-                    sDotClass: 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse'
-                },
-                connected: {
-                    label: 'Firebase: متصل',
-                    short: 'متصل لحظياً',
-                    pillClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20',
-                    dotClass: 'w-2 h-2 rounded-full bg-emerald-500',
-                    badgeClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-                    sDotClass: 'w-1.5 h-1.5 rounded-full bg-emerald-500'
-                },
-                syncing: {
-                    label: 'Firebase: مزامنة...',
-                    short: 'مزامنة...',
-                    pillClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20',
-                    dotClass: 'w-2 h-2 rounded-full bg-cyan-400 animate-ping',
-                    badgeClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
-                    sDotClass: 'w-1.5 h-1.5 rounded-full bg-cyan-500 animate-ping'
-                },
-                offline: {
-                    label: 'Firebase: محلي',
-                    short: 'وضع محلي',
-                    pillClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20',
-                    dotClass: 'w-2 h-2 rounded-full bg-rose-500',
-                    badgeClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/15 text-rose-600 dark:text-rose-400',
-                    sDotClass: 'w-1.5 h-1.5 rounded-full bg-rose-500'
-                }
+                connecting: { label: 'Firebase: اتصال...', short: 'جاري الاتصال', pillClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/20', dotClass: 'w-2 h-2 rounded-full bg-amber-400 animate-pulse', badgeClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400', sDotClass: 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse' },
+                connected: { label: 'Firebase: متصل', short: 'متصل لحظياً', pillClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20', dotClass: 'w-2 h-2 rounded-full bg-emerald-500', badgeClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400', sDotClass: 'w-1.5 h-1.5 rounded-full bg-emerald-500' },
+                syncing: { label: 'Firebase: مزامنة...', short: 'مزامنة...', pillClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20', dotClass: 'w-2 h-2 rounded-full bg-cyan-400 animate-ping', badgeClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400', sDotClass: 'w-1.5 h-1.5 rounded-full bg-cyan-500 animate-ping' },
+                offline: { label: 'Firebase: محلي', short: 'وضع محلي', pillClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20', dotClass: 'w-2 h-2 rounded-full bg-rose-500', badgeClass: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/15 text-rose-600 dark:text-rose-400', sDotClass: 'w-1.5 h-1.5 rounded-full bg-rose-500' }
             };
-
             const cfg = map[status] || map.connecting;
             if (headerLabel) headerLabel.textContent = cfg.label;
             const pill = document.getElementById('headerSyncPill');
@@ -741,11 +653,15 @@
         }
 
         function scheduleFirebaseSync(options = {}) {
-            if (isApplyingRemoteUpdate || !rtdb) return;
+            if (isApplyingRemoteUpdate || !rtdb || !firebaseReady) return;
             if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
             const delay = options.immediate ? 0 : 280;
             syncDebounceTimer = setTimeout(() => {
-                pushToFirebase(options);
+                pushToFirebase(options).catch(err => {
+                    console.error('Firebase sync error:', err);
+                    updateSyncStatusUI('offline', 'فشل — جاري إعادة المحاولة تلقائياً بعد ثوانٍ...');
+                    setTimeout(() => { if (!isApplyingRemoteUpdate && rtdb && firebaseReady) pushToFirebase(options).catch(()=>{}); }, 4000);
+                });
             }, delay);
         }
 
@@ -756,22 +672,12 @@
                 const statePayload = buildFirebaseStatePayload();
                 const vaultPayload = buildFirebaseVaultPayload();
                 lastRemoteSig = JSON.stringify({
-                    date: statePayload.date,
-                    prevFiles: statePayload.prevFiles,
-                    prevSheets: statePayload.prevSheets,
-                    openingFiles: statePayload.openingFiles,
-                    openingDocs: statePayload.openingDocs,
-                    reportTitle: statePayload.reportTitle,
-                    departmentName: statePayload.departmentName,
-                    employees: statePayload.employees,
-                    committedDates: statePayload.committedDates
+                    date: statePayload.date, prevFiles: statePayload.prevFiles, prevSheets: statePayload.prevSheets,
+                    openingFiles: statePayload.openingFiles, openingDocs: statePayload.openingDocs,
+                    reportTitle: statePayload.reportTitle, departmentName: statePayload.departmentName,
+                    employees: statePayload.employees, committedDates: statePayload.committedDates
                 });
-
-                const tasks = [
-                    rtdb.ref('report2/state').set(statePayload),
-                    rtdb.ref('report2/vault').set(vaultPayload)
-                ];
-
+                const tasks = [ rtdb.ref('report2/state').set(statePayload), rtdb.ref('report2/vault').set(vaultPayload) ];
                 if (options.historyEntry && typeof options.historyEntry === 'object') {
                     const entryId = `entry_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
                     const historyRecord = {
@@ -780,31 +686,21 @@
                         date: String(options.historyEntry.date || statePayload.date),
                         totalFiles: toNonNegInt(options.historyEntry.totalFiles, 0),
                         totalDocs: toNonNegInt(options.historyEntry.totalDocs, 0),
-                        state: {
-                            date: statePayload.date,
-                            prevFiles: statePayload.prevFiles,
-                            prevSheets: statePayload.prevSheets,
-                            grandFiles: statePayload.grandFiles,
-                            grandDocs: statePayload.grandDocs,
-                            employees: statePayload.employees
-                        }
+                        state: { date: statePayload.date, prevFiles: statePayload.prevFiles, prevSheets: statePayload.prevSheets, grandFiles: statePayload.grandFiles, grandDocs: statePayload.grandDocs, employees: statePayload.employees }
                     };
                     tasks.push(rtdb.ref(`report2/history/${entryId}`).set(historyRecord));
                 }
-
                 await Promise.all(tasks);
                 updateSyncStatusUI('connected', `synced ${new Date().toLocaleTimeString('en-GB', { hour12: false })}`);
             } catch (err) {
                 console.error('Firebase sync error:', err);
-                updateSyncStatusUI('offline', 'فشل المزامنة مع Firebase');
+                updateSyncStatusUI('offline', 'فشل المزامنة مع Firebase — تحقق من الصلاحيات');
+                throw err;
             }
         }
 
         async function forcePushAllToFirebase() {
-            if (!rtdb) {
-                showToast('Firebase غير مهيأ حالياً', 'warning');
-                return;
-            }
+            if (!rtdb || !firebaseReady) { showToast('Firebase غير مهيأ حالياً', 'warning'); return; }
             saveState({ skipFirebase: true });
             await pushToFirebase({ immediate: true });
             showToast('تمت المزامنة الفورية مع Firebase بنجاح', 'success');
@@ -813,6 +709,7 @@
 
         function applyRemoteStateData(remoteState) {
             if (!remoteState || typeof remoteState !== 'object') return;
+
             const normalizedEmployees = Array.isArray(remoteState.employees)
                 ? remoteState.employees.map((emp, idx) => ({
                     id: String((emp && emp.id) || `rem_${idx + 1}`),
@@ -820,24 +717,16 @@
                     files: toNonNegInt(emp && emp.files, 0),
                     docs: toNonNegInt(emp && emp.docs, 0),
                     notes: String((emp && emp.notes) || '')
-                }))
-                : [];
+                })) : [];
 
-            const normalizedCommitted = (remoteState.committedDates && typeof remoteState.committedDates === 'object')
-                ? remoteState.committedDates
-                : {};
+            const normalizedCommitted = (remoteState.committedDates && typeof remoteState.committedDates === 'object') ? remoteState.committedDates : {};
 
-            const prevFilesVal = remoteState.prevFiles !== undefined
-                ? toNonNegInt(remoteState.prevFiles, appState.openingFiles)
-                : toNonNegInt(remoteState.openingFiles, appState.openingFiles);
-            const prevDocsVal = remoteState.prevSheets !== undefined
-                ? toNonNegInt(remoteState.prevSheets, appState.openingDocs)
-                : toNonNegInt(remoteState.openingDocs, appState.openingDocs);
+            const prevFilesVal = remoteState.prevFiles !== undefined ? toNonNegInt(remoteState.prevFiles, appState.openingFiles) : toNonNegInt(remoteState.openingFiles, appState.openingFiles);
+            const prevDocsVal = remoteState.prevSheets !== undefined ? toNonNegInt(remoteState.prevSheets, appState.openingDocs) : toNonNegInt(remoteState.openingDocs, appState.openingDocs);
 
             const sig = JSON.stringify({
                 date: String(remoteState.date || ''),
-                prevFiles: prevFilesVal,
-                prevSheets: prevDocsVal,
+                prevFiles: prevFilesVal, prevSheets: prevDocsVal,
                 openingFiles: toNonNegInt(remoteState.openingFiles, prevFilesVal),
                 openingDocs: toNonNegInt(remoteState.openingDocs, prevDocsVal),
                 reportTitle: String(remoteState.reportTitle || ''),
@@ -876,7 +765,6 @@
                 } else if (remoteState.prevSheets !== undefined) {
                     appState.openingDocs = toNonNegInt(remoteState.prevSheets, DEFAULT_CUMUL_DOCS);
                 }
-
                 appState.employees = normalizedEmployees;
                 appState.committedDates = normalizedCommitted;
 
@@ -934,19 +822,16 @@
                         grandFilesAtDate: toNonNegInt(val.state && val.state.grandFiles, 0),
                         grandDocsAtDate: toNonNegInt(val.state && val.state.grandDocs, 0),
                         employeesSnapshot: snap,
-                        committedAt: val.recordedAt
-                            ? new Date(val.recordedAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
-                            : ''
+                        committedAt: val.recordedAt ? new Date(val.recordedAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : ''
                     };
                 });
 
-                if (Object.keys(rebuilt).length > 0) {
-                    appState.history = rebuilt;
-                    updateHistoryBadge();
-                    updateDateDisplays();
-                    recalculateTotals();
-                    saveState({ skipFirebase: true });
-                }
+                // ✅ الإصلاح: تحديث دائمًا حتى مع تاريخ فارغ
+                appState.history = rebuilt;
+                updateHistoryBadge();
+                updateDateDisplays();
+                recalculateTotals();
+                saveState({ skipFirebase: true });
             } finally {
                 isApplyingRemoteUpdate = false;
             }
@@ -965,6 +850,7 @@
                 rtdb.ref('.info/connected').on('value', snap => {
                     const online = Boolean(snap.val());
                     if (online) {
+                        firebaseReady = true;
                         updateSyncStatusUI('connected', 'متصل لحظياً • report2-e3a22');
                         rtdb.ref('report2/state').get().then(s => {
                             if (s && s.exists()) {
@@ -974,26 +860,21 @@
                             }
                         }).catch(() => {});
                     } else {
+                        firebaseReady = false;
                         updateSyncStatusUI('offline', 'غير متصل — حفظ محلي نشط');
                     }
                 });
 
                 rtdb.ref('report2/state').on('value', snap => {
-                    if (snap && snap.exists()) {
-                        applyRemoteStateData(snap.val());
-                    }
+                    if (snap && snap.exists()) applyRemoteStateData(snap.val());
                 });
 
                 rtdb.ref('report2/vault').on('value', snap => {
-                    if (snap && snap.exists()) {
-                        applyRemoteVaultData(snap.val());
-                    }
+                    if (snap && snap.exists()) applyRemoteVaultData(snap.val());
                 });
 
                 rtdb.ref('report2/history').on('value', snap => {
-                    if (snap && snap.exists()) {
-                        applyRemoteHistoryData(snap.val());
-                    }
+                    if (snap && snap.exists()) applyRemoteHistoryData(snap.val());
                 });
             } catch (err) {
                 console.error('Firebase init failed:', err);
@@ -1008,14 +889,8 @@
             const icon = document.getElementById('cumulLockIcon');
             const hint = document.getElementById('cumulLockHint');
 
-            if (fInp) {
-                fInp.disabled = !isCumulUnlocked;
-                fInp.readOnly = !isCumulUnlocked;
-            }
-            if (dInp) {
-                dInp.disabled = !isCumulUnlocked;
-                dInp.readOnly = !isCumulUnlocked;
-            }
+            if (fInp) { fInp.disabled = !isCumulUnlocked; fInp.readOnly = !isCumulUnlocked; }
+            if (dInp) { dInp.disabled = !isCumulUnlocked; dInp.readOnly = !isCumulUnlocked; }
             if (btn) {
                 if (isCumulUnlocked) {
                     btn.textContent = 'قفل وحفظ';
@@ -1025,14 +900,8 @@
                     btn.className = 'text-xs px-3 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 font-bold transition touch-btn';
                 }
             }
-            if (icon) {
-                icon.setAttribute('data-lucide', isCumulUnlocked ? 'unlock' : 'lock');
-            }
-            if (hint) {
-                hint.textContent = isCumulUnlocked
-                    ? 'تم فتح التعديل — عدّل الأرقام ثم اضغط "قفل وحفظ" لتثبيتها.'
-                    : 'مقفول برمز المرور لحماية الرصيد التراكمي.';
-            }
+            if (icon) icon.setAttribute('data-lucide', isCumulUnlocked ? 'unlock' : 'lock');
+            if (hint) hint.textContent = isCumulUnlocked ? 'تم فتح التعديل — عدّل الأرقام ثم اضغط "قفل وحفظ" لتثبيتها.' : 'مقفول برمز المرور لحماية الرصيد التراكمي.';
             lucide.createIcons();
         }
 
@@ -1075,10 +944,7 @@
                 logActivity('تم فتح قفل الرصيد التراكمي بواسطة الباسورد.');
             } else {
                 showToast('الباسورد غير صحيح! حاول مرة أخرى', 'warning');
-                if (inp) {
-                    inp.value = '';
-                    inp.focus();
-                }
+                if (inp) { inp.value = ''; inp.focus(); }
             }
         }
 
@@ -1088,8 +954,7 @@
             const openingFiles = fInp ? toNonNegInt(fInp.value, appState.openingFiles) : toNonNegInt(appState.openingFiles, DEFAULT_CUMUL_FILES);
             const openingDocs = dInp ? toNonNegInt(dInp.value, appState.openingDocs) : toNonNegInt(appState.openingDocs, DEFAULT_CUMUL_DOCS);
 
-            let todayFiles = 0;
-            let todayDocs = 0;
+            let todayFiles = 0, todayDocs = 0;
             (appState.employees || []).forEach(emp => {
                 todayFiles += toNonNegInt(emp && emp.files, 0);
                 todayDocs += toNonNegInt(emp && emp.docs, 0);
@@ -1097,9 +962,6 @@
 
             appState.openingFiles = openingFiles;
             appState.openingDocs = openingDocs;
-            appState.cumulativeFiles = openingFiles + todayFiles;
-            appState.cumulativeDocs = openingDocs + todayDocs;
-
             writeStorageInt(FILES_CUMUL_KEY, openingFiles);
             writeStorageInt(DOCS_CUMUL_KEY, openingDocs);
         }
@@ -1113,17 +975,11 @@
                 syncCumulativeDocsAndFiles();
                 window.appState = appState;
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-                if (!opts.skipFirebase && !isApplyingRemoteUpdate) {
-                    scheduleFirebaseSync(opts);
-                }
-            } catch (e) {
-                console.error('Failed to save state:', e);
-            }
+                if (!opts.skipFirebase && !isApplyingRemoteUpdate) scheduleFirebaseSync(opts);
+            } catch (e) { console.error('Failed to save state:', e); }
         }
 
-        function handleMetaOrRowsChange() {
-            saveState();
-        }
+        function handleMetaOrRowsChange() { saveState(); }
 
         window.addEventListener('DOMContentLoaded', () => {
             applyTheme(appState.theme);
@@ -1144,16 +1000,12 @@
             initFirebaseRealtimeSync();
         });
 
-        function formatNumber(num) {
-            return toNonNegInt(num, 0).toLocaleString('en-US');
-        }
+        function formatNumber(num) { return toNonNegInt(num, 0).toLocaleString('en-US'); }
 
         function updateDateDisplays() {
             const dateStr = appState.workDate;
             const dateObj = new Date(dateStr + 'T00:00:00');
-            const arabicDate = isNaN(dateObj.getTime())
-                ? dateStr
-                : dateObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            const arabicDate = isNaN(dateObj.getTime()) ? dateStr : dateObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
             document.getElementById('headerDateDisplay').textContent = dateStr;
             document.getElementById('reportFullArabicDate').textContent = arabicDate;
@@ -1186,20 +1038,18 @@
             }
             updateDateDisplays();
             recalculateTotals();
-            saveState();
+            saveState({ immediate: true }); // ✅ إصلاح المزامنة الفورية
         }
 
         function getPreviousBalanceExcludingCurrentDate() {
             let prevFiles = toNonNegInt(appState.openingFiles, DEFAULT_CUMUL_FILES);
             let prevDocs = toNonNegInt(appState.openingDocs, DEFAULT_CUMUL_DOCS);
-
             Object.keys(appState.history).forEach(dateKey => {
                 if (dateKey !== appState.workDate) {
                     prevFiles += toNonNegInt(appState.history[dateKey].totalFiles, 0);
                     prevDocs += toNonNegInt(appState.history[dateKey].totalDocs, 0);
                 }
             });
-
             return { prevFiles, prevDocs };
         }
 
@@ -1208,32 +1058,25 @@
             const dInp = document.getElementById('prevDocsInput');
             const desiredPrevFiles = fInp ? toNonNegInt(fInp.value, appState.openingFiles) : appState.openingFiles;
             const desiredPrevDocs = dInp ? toNonNegInt(dInp.value, appState.openingDocs) : appState.openingDocs;
-
-            let archivedOtherFiles = 0;
-            let archivedOtherDocs = 0;
+            let archivedOtherFiles = 0, archivedOtherDocs = 0;
             Object.keys(appState.history).forEach(dateKey => {
                 if (dateKey !== appState.workDate) {
                     archivedOtherFiles += toNonNegInt(appState.history[dateKey].totalFiles, 0);
                     archivedOtherDocs += toNonNegInt(appState.history[dateKey].totalDocs, 0);
                 }
             });
-
             appState.openingFiles = Math.max(0, desiredPrevFiles - archivedOtherFiles);
             appState.openingDocs = Math.max(0, desiredPrevDocs - archivedOtherDocs);
-
             recalculateTotals();
             saveState({ immediate: true });
         }
 
         function recalculateTotals() {
-            let todayFiles = 0;
-            let todayDocs = 0;
-
+            let todayFiles = 0, todayDocs = 0;
             (appState.employees || []).forEach(emp => {
                 todayFiles += toNonNegInt(emp && emp.files, 0);
                 todayDocs += toNonNegInt(emp && emp.docs, 0);
             });
-
             const { prevFiles, prevDocs } = getPreviousBalanceExcludingCurrentDate();
             const grandFiles = prevFiles + todayFiles;
             const grandDocs = prevDocs + todayDocs;
@@ -1244,8 +1087,10 @@
             if (!isCumulUnlocked) {
                 const fInp = document.getElementById('prevFilesInput');
                 const dInp = document.getElementById('prevDocsInput');
-                if (fInp) fInp.value = String(prevFiles);
-                if (dInp) dInp.value = String(prevDocs);
+                const active = document.activeElement;
+                // ✅ إصلاح: لا تعبث بالحقل لو المستخدم يكتب فيه
+                if (fInp && active !== fInp) fInp.value = String(prevFiles);
+                if (dInp && active !== dInp) dInp.value = String(prevDocs);
             }
 
             document.getElementById('cardPrevFiles').textContent = formatNumber(prevFiles);
@@ -1271,17 +1116,11 @@
 
             const countEl = document.getElementById('empCountLabel');
             if (countEl) countEl.textContent = String((appState.employees || []).length);
-
             return { prevFiles, prevDocs, todayFiles, todayDocs, grandFiles, grandDocs };
         }
 
         function loadFixedEmployeeList() {
-            const existingMap = new Map(
-                (appState.employees || [])
-                    .filter(e => e && String(e.name || '').trim() !== '')
-                    .map(e => [String(e.name).trim(), e])
-            );
-
+            const existingMap = new Map((appState.employees || []).filter(e => e && String(e.name || '').trim() !== '').map(e => [String(e.name).trim(), e]));
             appState.employees = FIXED_TEAM_NAMES.map((name, idx) => {
                 const clean = String(name).trim();
                 const prev = existingMap.get(clean);
@@ -1293,13 +1132,11 @@
                     notes: (prev && prev.notes) || ''
                 };
             });
-
             renderTable();
             recalculateTotals();
             saveState({ immediate: true });
             showToast('تم تحميل القائمة الثابتة (11 موظف)', 'success');
             logActivity('تم تحميل القائمة الثابتة (11 موظف).');
-            return appState.employees.length;
         }
 
         function renderTable() {
@@ -1309,11 +1146,7 @@
             if (mobileCards) mobileCards.innerHTML = '';
 
             if (!appState.employees.length) {
-                const emptyMsg = `
-                    <div class="py-8 text-center text-slate-400 text-sm font-semibold">
-                        القائمة فارغة حالياً. اضغط على "القائمة الثابتة (11)" أو "إضافة موظف".
-                    </div>
-                `;
+                const emptyMsg = `<div class="py-8 text-center text-slate-400 text-sm font-semibold">القائمة فارغة حالياً. اضغط على "القائمة الثابتة (11)" أو "إضافة موظف".</div>`;
                 if (tbody) tbody.innerHTML = `<tr><td colspan="6">${emptyMsg}</td></tr>`;
                 if (mobileCards) mobileCards.innerHTML = emptyMsg;
                 return;
@@ -1325,7 +1158,6 @@
                 const filesVal = toNonNegInt(emp.files, 0);
                 const docsVal = toNonNegInt(emp.docs, 0);
 
-                // Desktop Row
                 if (tbody) {
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-slate-50/90 dark:hover:bg-obsidian-850/70 transition-colors';
@@ -1369,7 +1201,6 @@
                     tbody.appendChild(tr);
                 }
 
-                // Mobile Touch Card (Redmi Note 10 Pro friendly)
                 if (mobileCards) {
                     const card = document.createElement('div');
                     card.className = 'bg-white dark:bg-obsidian-850 border border-slate-200/90 dark:border-obsidian-700/80 rounded-2xl p-3.5 space-y-3 shadow-xs';
@@ -1386,7 +1217,6 @@
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
                         </div>
-
                         <div class="grid grid-cols-2 gap-2.5">
                             <div class="bg-cyan-50/40 dark:bg-cyan-950/15 border border-cyan-200/60 dark:border-cyan-800/30 rounded-xl p-2.5">
                                 <span class="block text-[11px] font-bold text-cyan-700 dark:text-cyan-300 mb-1.5 text-center">عدد الملفات</span>
@@ -1398,7 +1228,6 @@
                                     <button type="button" onclick="stepEmployeeValue(${index}, 'files', 1)" class="no-export w-9 h-10 rounded-xl bg-cyan-600 text-white text-base font-black flex items-center justify-center touch-btn">+</button>
                                 </div>
                             </div>
-
                             <div class="bg-emerald-50/40 dark:bg-emerald-950/15 border border-emerald-200/60 dark:border-emerald-800/30 rounded-xl p-2.5">
                                 <span class="block text-[11px] font-bold text-emerald-700 dark:text-emerald-300 mb-1.5 text-center">عدد المستندات</span>
                                 <div class="flex items-center justify-between gap-1">
@@ -1410,7 +1239,6 @@
                                 </div>
                             </div>
                         </div>
-
                         <input type="text" value="${safeNotes}" placeholder="ملاحظات..."
                             onchange="updateEmployeeField(${index}, 'notes', this.value)"
                             class="w-full bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-obsidian-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-slate-700 dark:text-slate-300 focus:outline-none">
@@ -1441,9 +1269,7 @@
             appState.employees.push({
                 id: 'emp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 name: customName || `موظف جديد ${appState.employees.length + 1}`,
-                files: 0,
-                docs: 0,
-                notes: ''
+                files: 0, docs: 0, notes: ''
             });
             renderTable();
             recalculateTotals();
@@ -1453,10 +1279,7 @@
         function addEmployeeFromSidebar() {
             const input = document.getElementById('newEmployeeName');
             const name = input.value.trim();
-            if (!name) {
-                showToast('يرجى كتابة اسم الموظف أولاً', 'warning');
-                return;
-            }
+            if (!name) { showToast('يرجى كتابة اسم الموظف أولاً', 'warning'); return; }
             addEmployeeRow(name);
             input.value = '';
             showToast(`تمت إضافة "${name}" للجدول`, 'success');
@@ -1469,17 +1292,11 @@
             renderTable();
             recalculateTotals();
             saveState();
-            if (removed && removed.name) {
-                logActivity(`تم حذف السطر الخاص بـ "${removed.name}".`);
-            }
+            if (removed && removed.name) logActivity(`تم حذف السطر الخاص بـ "${removed.name}".`);
         }
 
         function clearTodayCounts() {
-            appState.employees.forEach(emp => {
-                emp.files = 0;
-                emp.docs = 0;
-                emp.notes = '';
-            });
+            appState.employees.forEach(emp => { emp.files = 0; emp.docs = 0; emp.notes = ''; });
             renderTable();
             recalculateTotals();
             saveState({ immediate: true });
@@ -1490,65 +1307,40 @@
         function commitDayToGrandTotal() {
             const { todayFiles, todayDocs, grandFiles, grandDocs } = recalculateTotals();
             const dateStr = appState.workDate;
-
-            if (todayFiles === 0 && todayDocs === 0) {
-                showToast('لا توجد أرقام مدخلة اليوم لترحيلها!', 'warning');
-                return;
-            }
-
+            if (todayFiles === 0 && todayDocs === 0) { showToast('لا توجد أرقام مدخلة اليوم لترحيلها!', 'warning'); return; }
             const isUpdate = Boolean(appState.history[dateStr]);
             const committedAtStr = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
             appState.history[dateStr] = {
-                date: dateStr,
-                totalFiles: todayFiles,
-                totalDocs: todayDocs,
-                grandFilesAtDate: grandFiles,
-                grandDocsAtDate: grandDocs,
+                date: dateStr, totalFiles: todayFiles, totalDocs: todayDocs,
+                grandFilesAtDate: grandFiles, grandDocsAtDate: grandDocs,
                 employeesSnapshot: JSON.parse(JSON.stringify(appState.employees)),
                 committedAt: committedAtStr
             };
-            if (!appState.committedDates || typeof appState.committedDates !== 'object') {
-                appState.committedDates = {};
-            }
+            if (!appState.committedDates || typeof appState.committedDates !== 'object') appState.committedDates = {};
             appState.committedDates[dateStr] = {
-                date: dateStr,
-                totalFiles: todayFiles,
-                totalDocs: todayDocs,
-                grandFilesAtDate: grandFiles,
-                grandDocsAtDate: grandDocs,
-                committedAt: committedAtStr
+                date: dateStr, totalFiles: todayFiles, totalDocs: todayDocs,
+                grandFilesAtDate: grandFiles, grandDocsAtDate: grandDocs, committedAt: committedAtStr
             };
-
             saveState({
                 immediate: true,
-                historyEntry: {
-                    action: isUpdate ? 'update_day' : 'commit_day',
-                    date: dateStr,
-                    totalFiles: todayFiles,
-                    totalDocs: todayDocs
-                }
+                historyEntry: { action: isUpdate ? 'update_day' : 'commit_day', date: dateStr, totalFiles: todayFiles, totalDocs: todayDocs }
             });
             updateDateDisplays();
             updateHistoryBadge();
             recalculateTotals();
-
             const msg = isUpdate
                 ? `تم تحديث ترحيل يوم ${dateStr} (${formatNumber(grandFiles)} ملف / ${formatNumber(grandDocs)} مستند)`
                 : `تم ترحيل وحفظ يوم ${dateStr} (${formatNumber(grandFiles)} ملف / ${formatNumber(grandDocs)} مستند)`;
-
             showToast(msg, 'success');
             logActivity(msg);
         }
 
-        function updateHistoryBadge() {
-            document.getElementById('historyCountBadge').textContent = String(Object.keys(appState.history).length);
-        }
+        function updateHistoryBadge() { document.getElementById('historyCountBadge').textContent = String(Object.keys(appState.history).length); }
 
         function openHistoryModal() {
             const modal = document.getElementById('historyModal');
             const body = document.getElementById('historyModalBody');
             const dates = Object.keys(appState.history).sort().reverse();
-
             if (!dates.length) {
                 body.innerHTML = `<div class="text-center py-12 text-slate-400"><p class="font-bold text-sm">لا توجد أيام مرحّلة في السجل بعد</p></div>`;
             } else {
@@ -1568,50 +1360,32 @@
                     `;
                 }).join('');
             }
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            lucide.createIcons();
+            modal.classList.remove('hidden'); modal.classList.add('flex'); lucide.createIcons();
         }
 
-        function closeHistoryModal() {
-            const modal = document.getElementById('historyModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function loadArchivedDay(dateStr) {
-            document.getElementById('workDateInput').value = dateStr;
-            handleDateChange(dateStr);
-            closeHistoryModal();
-        }
+        function closeHistoryModal() { const m = document.getElementById('historyModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+        function loadArchivedDay(dateStr) { document.getElementById('workDateInput').value = dateStr; handleDateChange(dateStr); closeHistoryModal(); }
 
         function deleteArchivedDay(dateStr) {
             delete appState.history[dateStr];
-            if (appState.committedDates && typeof appState.committedDates === 'object') {
-                delete appState.committedDates[dateStr];
-            }
+            if (appState.committedDates && typeof appState.committedDates === 'object') delete appState.committedDates[dateStr];
             saveState({ immediate: true });
-            updateHistoryBadge();
-            updateDateDisplays();
-            recalculateTotals();
-            openHistoryModal();
+            updateHistoryBadge(); updateDateDisplays(); recalculateTotals(); openHistoryModal();
             logActivity(`تم حذف يوم ${dateStr} من السجل وإعادة احتساب الأرصدة.`);
         }
 
         async function exportHighResPNG() {
             const { todayFiles, todayDocs } = recalculateTotals();
-            if (!appState.employees.length && todayFiles === 0 && todayDocs === 0) {
-                showToast('لا يمكن تصدير صورة لشيت فارغ تماماً', 'warning');
-                return;
-            }
+            if (!appState.employees.length && todayFiles === 0 && todayDocs === 0) { showToast('لا يمكن تصدير صورة لشيت فارغ تماماً', 'warning'); return; }
             const captureEl = document.getElementById('reportCaptureZone');
             showToast('جاري تجهيز الصورة عالية الدقة...', 'info');
             try {
                 document.body.classList.add('export-capturing');
                 await new Promise(r => setTimeout(r, 120));
                 const isDark = document.documentElement.classList.contains('dark');
+                const isMobile = window.innerWidth < 768;
                 const canvas = await html2canvas(captureEl, {
-                    scale: 3,
+                    scale: isMobile ? 2 : 3,
                     useCORS: true,
                     backgroundColor: isDark ? '#09090b' : '#f8fafc',
                     logging: false
@@ -1623,19 +1397,13 @@
                 showToast('تم تحميل صورة التقرير بنجاح!', 'success');
                 logActivity(`تم تصدير صورة PNG (${appState.workDate}.png).`);
             } catch (err) {
-                console.error(err);
-                showToast('حدث خطأ أثناء تصدير الصورة', 'warning');
-            } finally {
-                document.body.classList.remove('export-capturing');
-            }
+                console.error(err); showToast('حدث خطأ أثناء تصدير الصورة', 'warning');
+            } finally { document.body.classList.remove('export-capturing'); }
         }
 
         function exportToExcel() {
             try {
-                if (typeof XLSX === 'undefined') {
-                    showToast('مكتبة تصدير الإكسل غير متاحة حالياً', 'warning');
-                    return;
-                }
+                if (typeof XLSX === 'undefined') { showToast('مكتبة تصدير الإكسل غير متاحة حالياً', 'warning'); return; }
                 const { prevFiles, prevDocs, todayFiles, todayDocs, grandFiles, grandDocs } = recalculateTotals();
                 const wsData = [
                     [appState.reportTitle],
@@ -1650,7 +1418,6 @@
                 wsData.push(['', 'إجمالي إنجاز اليوم فقط', todayFiles, todayDocs, '']);
                 wsData.push(['', 'الرصيد التراكمي السابق', prevFiles, prevDocs, '']);
                 wsData.push(['', 'الإجمالي الكبير التراكمي (السابق + اليوم)', grandFiles, grandDocs, '']);
-
                 const wb = XLSX.utils.book_new();
                 const ws = XLSX.utils.aoa_to_sheet(wsData);
                 ws['!views'] = [{ rightToLeft: true }];
@@ -1659,10 +1426,7 @@
                 XLSX.writeFile(wb, `حصر_الملفات_والمستندات_${appState.workDate}.xlsx`);
                 showToast('تم تصدير ملف الإكسل بنجاح!', 'success');
                 logActivity(`تم تصدير ملف Excel ليوم ${appState.workDate}.`);
-            } catch (err) {
-                console.error(err);
-                showToast('تعذر تصدير ملف الإكسل', 'warning');
-            }
+            } catch (err) { console.error(err); showToast('تعذر تصدير ملف الإكسل', 'warning'); }
         }
 
         function exportBackupJSON() {
@@ -1685,10 +1449,7 @@
             reader.onload = function(e) {
                 try {
                     const imported = JSON.parse(e.target.result);
-                    if (!imported || typeof imported !== 'object' || !Array.isArray(imported.employees)) {
-                        showToast('بنية ملف JSON غير صالحة', 'warning');
-                        return;
-                    }
+                    if (!imported || typeof imported !== 'object' || !Array.isArray(imported.employees)) { showToast('بنية ملف JSON غير صالحة', 'warning'); return; }
                     const sanitizedEmployees = imported.employees.map((emp, idx) => ({
                         id: (emp && emp.id) ? String(emp.id) : `imp_${idx + 1}`,
                         name: (emp && typeof emp.name === 'string') ? emp.name : '',
@@ -1732,15 +1493,10 @@
                     document.getElementById('departmentNameInput').value = appState.departmentName;
                     document.getElementById('workDateInput').value = appState.workDate;
                     saveState({ immediate: true });
-                    updateDateDisplays();
-                    renderTable();
-                    recalculateTotals();
-                    updateHistoryBadge();
+                    updateDateDisplays(); renderTable(); recalculateTotals(); updateHistoryBadge();
                     showToast('تم استرجاع النسخة الاحتياطية بنجاح!', 'success');
                     logActivity('تم استيراد واسترجاع بيانات JSON بنجاح.');
-                } catch (_) {
-                    showToast('خطأ في قراءة أو تحليل ملف JSON', 'warning');
-                }
+                } catch (_) { showToast('خطأ في قراءة أو تحليل ملف JSON', 'warning'); }
             };
             reader.readAsText(file);
             event.target.value = '';
@@ -1749,13 +1505,8 @@
         function toggleSidebar(open) {
             const sidebar = document.getElementById('sidebar');
             const backdrop = document.getElementById('mobileBackdrop');
-            if (open) {
-                sidebar.classList.remove('translate-x-full');
-                backdrop.classList.remove('hidden');
-            } else {
-                sidebar.classList.add('translate-x-full');
-                backdrop.classList.add('hidden');
-            }
+            if (open) { sidebar.classList.remove('translate-x-full'); backdrop.classList.remove('hidden'); }
+            else { sidebar.classList.add('translate-x-full'); backdrop.classList.add('hidden'); }
         }
 
         function toggleTheme() {
@@ -1768,15 +1519,8 @@
             const html = document.documentElement;
             const icon = document.getElementById('themeIcon');
             const text = document.getElementById('themeText');
-            if (theme === 'dark') {
-                html.classList.add('dark');
-                if (icon) icon.setAttribute('data-lucide', 'sun');
-                if (text) text.textContent = 'وضع نهاري';
-            } else {
-                html.classList.remove('dark');
-                if (icon) icon.setAttribute('data-lucide', 'moon');
-                if (text) text.textContent = 'وضع ليلي';
-            }
+            if (theme === 'dark') { html.classList.add('dark'); if (icon) icon.setAttribute('data-lucide', 'sun'); if (text) text.textContent = 'وضع نهاري'; }
+            else { html.classList.remove('dark'); if (icon) icon.setAttribute('data-lucide', 'moon'); if (text) text.textContent = 'وضع ليلي'; }
             lucide.createIcons();
         }
 
@@ -1792,10 +1536,7 @@
             toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
             container.appendChild(toast);
             requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
+            setTimeout(() => { toast.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => toast.remove(), 300); }, 3500);
         }
 
         function logActivity(text) {
@@ -1807,18 +1548,11 @@
             list.prepend(line);
         }
 
-        function clearActivityLog() {
-            document.getElementById('activityLogList').innerHTML = '<div>&gt; تم مسح السجل.</div>';
-        }
+        function clearActivityLog() { document.getElementById('activityLogList').innerHTML = '<div>&gt; تم مسح السجل.</div>'; }
 
         function escapeHtml(str) {
             if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
     </script>
 </body>
